@@ -228,7 +228,7 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
               <button
                 type="button"
                 onClick={exportBatchCsv}
-                className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg flex-1 sm:flex-initial"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg flex-1 sm:flex-initial"
               >
                 <Download className="w-3.5 h-3.5" />
                 Export CSV
@@ -238,7 +238,7 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
               type="button"
               disabled={batchRunning}
               onClick={runBatch}
-              className="flex items-center justify-center gap-1.5 px-4 py-2 sm:py-1.5 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg flex-1 sm:flex-initial"
+              className="flex items-center justify-center gap-1.5 px-4 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg flex-1 sm:flex-initial"
             >
               <Play className="w-3.5 h-3.5" />
               {batchRunning ? t.actions.solving : (lang === 'bn' ? 'ব্যাচ কিউ চালান' : 'Run Batch Queue')}
@@ -334,7 +334,7 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
             <select
               value={apiEndpoint}
               onChange={(e) => switchApiPreset(e.target.value)}
-              className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900 truncate"
+              className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900 truncate"
             >
               <option value="/api/parse-equations">POST /api/parse-equations</option>
               <option value="/api/transportation/solve">POST /api/transportation/solve</option>
@@ -346,7 +346,7 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
               type="button"
               disabled={apiBusy}
               onClick={testApiEndpoint}
-              className="flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap"
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap"
             >
               <Code className="w-3.5 h-3.5" />
               {apiBusy ? 'Sending...' : 'Send Request'}
@@ -358,7 +358,7 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
           <div>
             <div className="text-xs font-medium text-slate-600 mb-1">Request JSON Body</div>
             <textarea
-              rows={10}
+              rows={9}
               value={apiPayload}
               onChange={(e) => setApiPayload(e.target.value)}
               disabled={apiEndpoint === '/api/health' || apiEndpoint === '/api/projects'}
@@ -368,11 +368,11 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
           <div>
             <div className="text-xs font-medium text-slate-600 mb-1">Live JSON Response</div>
             {apiBusy ? (
-              <div className="h-[212px]">
+              <div className="h-48 sm:h-[212px]">
                 <AiTextSkeleton />
               </div>
             ) : (
-              <pre className="w-full h-[212px] overflow-auto p-3 font-mono text-xs bg-slate-900 text-slate-100 rounded-lg">
+              <pre className="w-full h-48 sm:h-[212px] overflow-auto p-3 font-mono text-xs bg-slate-900 text-slate-100 rounded-lg">
                 {apiResponse || '// Click "Send Request" to inspect live REST payload'}
               </pre>
             )}

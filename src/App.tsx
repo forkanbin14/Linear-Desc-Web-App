@@ -680,11 +680,11 @@ export default function App() {
 
   const renderEmptyProjectActionCard = (titleEn: string, titleBn: string) => (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
     >
-      <Card className="bg-white border-slate-200 rounded-2xl p-10 text-center space-y-4 ring-0 shadow-xs">
+      <Card className="bg-white border-slate-200 rounded-2xl p-5 sm:p-10 text-center space-y-4 ring-0 shadow-xs">
         <div className="space-y-1.5">
           <h2 className="text-base font-semibold text-slate-900">
             {lang === 'bn' ? titleBn : titleEn}
@@ -695,11 +695,11 @@ export default function App() {
               : 'Create your first optimization model, draft one with Syston, or load a ready-made example to solve and inspect results.'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-2.5">
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-2.5">
           <Button
             type="button"
             onClick={handleOpenCreator}
-            className="h-9 px-4 rounded-xl text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white"
+            className="h-10 sm:h-9 px-4 rounded-xl text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white"
           >
             <Plus className="w-3.5 h-3.5" />
             {t.actions.newProject}
@@ -708,7 +708,7 @@ export default function App() {
             type="button"
             variant="outline"
             onClick={() => setAiModalOpen(true)}
-            className="h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800"
+            className="h-10 sm:h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800"
           >
             <Sparkles className="w-3.5 h-3.5 text-teal-700" />
             {t.actions.aiDraft}
@@ -717,7 +717,7 @@ export default function App() {
             type="button"
             variant="outline"
             onClick={() => setTemplatesModalOpen(true)}
-            className="h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800"
+            className="h-10 sm:h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800"
           >
             <BookOpen className="w-3.5 h-3.5 text-slate-600" />
             {t.actions.examples}
@@ -728,7 +728,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 overflow-x-hidden">
+    <div className="min-h-[100dvh] flex flex-col bg-slate-50 text-slate-900 overflow-x-clip">
       <AnimatePresence>
         {isInitialLoading && <IconicPreloader lang={lang} />}
       </AnimatePresence>
@@ -754,7 +754,7 @@ export default function App() {
               onClick={() => setLeftNavOpen((v) => !v)}
               aria-expanded={leftNavOpen}
               aria-label={lang === 'bn' ? 'প্রজেক্ট ও নেভিগেশন মেনু খুলুন' : 'Toggle navigation drawer'}
-              className={`group flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 min-h-[38px] sm:min-h-0 rounded-xl border transition-colors duration-100 shrink-0 ${
+              className={`group flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 min-h-[42px] sm:min-h-0 rounded-xl border transition-colors duration-100 shrink-0 active:scale-95 ${
                 leftNavOpen
                   ? 'bg-slate-900 border-slate-900 text-white shadow-sm'
                   : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700 hover:text-slate-900'
@@ -793,7 +793,7 @@ export default function App() {
 
             <a
               href="/"
-              className="inline-flex items-center gap-1.5 sm:gap-2 font-display text-sm sm:text-base font-bold tracking-tight text-slate-900 min-w-0"
+              className="inline-flex items-center gap-1.5 sm:gap-2 font-display text-[13.5px] min-[390px]:text-sm sm:text-base font-bold tracking-tight text-slate-900 min-w-0"
             >
               <OrbitalThreeDots
                 surface="light"
@@ -821,18 +821,11 @@ export default function App() {
                       key={item.id}
                       type="button"
                       onClick={() => handleSelectNavTab(item.id)}
-                      className={`relative py-4 text-xs font-medium transition-colors duration-100 whitespace-nowrap shrink-0 ${
-                        active ? 'text-slate-900 font-semibold' : 'text-slate-500 hover:text-slate-900'
+                      className={`relative py-4 text-xs transition-colors duration-100 whitespace-nowrap shrink-0 ${
+                        active ? 'text-slate-950 font-bold' : 'text-slate-500 hover:text-slate-900 font-medium'
                       }`}
                     >
                       {item.label}
-                      {active && (
-                        <motion.span
-                          layoutId="top-nav-underline"
-                          transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
-                          className="absolute inset-x-0 bottom-0 h-0.5 bg-teal-700 rounded-full"
-                        />
-                      )}
                     </button>
                   );
                 })}
@@ -875,7 +868,7 @@ export default function App() {
                     type="button"
                     disabled={solving}
                     onClick={handleExecuteSolve}
-                    className="flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-full transition-colors whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-full transition-colors active:scale-95 whitespace-nowrap shrink-0"
                   >
                     <Play className="w-3.5 h-3.5" />
                     <span>{solving ? t.actions.solving : t.actions.solveModel}</span>
@@ -885,7 +878,7 @@ export default function App() {
                     whileTap={{ scale: 0.97 }}
                     type="button"
                     onClick={handleOpenCreator}
-                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{t.actions.newProject}</span>
@@ -1214,7 +1207,7 @@ export default function App() {
                     ? 'নেভিগেশন মেনু খুলুন'
                     : 'Open navigation menu'
               }
-              className={`relative z-30 flex items-center gap-2 rounded-full transition-colors duration-100 active:scale-95 shadow-lg touch-manipulation ${
+              className={`group relative z-30 flex items-center gap-2 rounded-full transition-colors duration-100 active:scale-95 shadow-lg touch-manipulation ${
                 floatingNavOpen
                   ? 'w-11 h-11 justify-center bg-teal-500 hover:bg-teal-400 border-2 border-white text-slate-950 shadow-teal-950/30'
                   : 'bg-white border border-slate-200 shadow-slate-900/10 hover:border-teal-600/50 pl-3 pr-3.5 py-2 text-xs font-semibold text-slate-900'
@@ -1227,7 +1220,7 @@ export default function App() {
                   transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                   className="inline-flex items-center justify-center"
                 >
-                  <X className="w-4.5 h-4.5" />
+                  <X className="w-4.5 h-4.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
                 </motion.span>
               ) : (
                 <>
@@ -1288,11 +1281,11 @@ export default function App() {
         />
 
         {/* Primary Viewport */}
-        <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto">
-          <div className="max-w-[1220px] mx-auto px-3 pt-3 pb-24 sm:p-5 sm:pb-24 lg:p-6 lg:pb-10 space-y-4 sm:space-y-5">
-            {/* Mobile-First Touch Navigation Strip + Quick Settings Bar */}
+        <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto overscroll-contain">
+          <div className="max-w-[1220px] mx-auto px-3 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-5 sm:pb-24 lg:p-6 lg:pb-10 space-y-3.5 sm:space-y-5">
+            {/* Mobile-First Touch Navigation Strip + Quick Utility Bar */}
             <div className="md:hidden space-y-2">
-              <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl overflow-x-auto no-scrollbar snap-x snap-mandatory shadow-2xs">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const active = creatingProject
@@ -1303,7 +1296,7 @@ export default function App() {
                       key={item.id}
                       type="button"
                       onClick={() => handleSelectNavTab(item.id)}
-                      className={`relative flex items-center gap-1.5 px-3 min-h-[38px] text-xs font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors duration-100 ${
+                      className={`relative flex items-center gap-1.5 px-3 min-h-[42px] text-xs font-medium rounded-lg whitespace-nowrap shrink-0 snap-start transition-colors duration-100 active:scale-[0.97] ${
                         active ? 'text-white font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                       }`}
                     >
@@ -1323,20 +1316,38 @@ export default function App() {
                 })}
               </div>
 
-              <div className="sm:hidden flex items-center gap-1.5">
+              <div className="sm:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                 <button
                   type="button"
                   onClick={toggleCurrency}
-                  className="px-2.5 min-h-[36px] text-xs font-semibold font-mono bg-white border border-slate-200 rounded-xl text-slate-800 whitespace-nowrap hover:bg-slate-50"
+                  className="px-2.5 min-h-[38px] text-xs font-semibold font-mono bg-white border border-slate-200 rounded-xl text-slate-800 whitespace-nowrap hover:bg-slate-50 active:scale-95 transition-transform shrink-0"
                 >
                   {currency === 'BDT' ? '৳ BDT' : '$ USD'}
                 </button>
                 <button
                   type="button"
                   onClick={toggleLang}
-                  className="px-2.5 min-h-[36px] text-xs font-semibold bg-white border border-slate-200 rounded-xl text-slate-800 whitespace-nowrap hover:bg-slate-50"
+                  className="px-2.5 min-h-[38px] text-xs font-semibold bg-white border border-slate-200 rounded-xl text-slate-800 whitespace-nowrap hover:bg-slate-50 active:scale-95 transition-transform shrink-0"
                 >
                   {lang === 'en' ? 'বাংলা' : 'EN'}
+                </button>
+                {activeVersion && !showCreateStudio && (
+                  <button
+                    type="button"
+                    onClick={handleOpenCreator}
+                    className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold bg-teal-50 border border-teal-200 rounded-xl text-teal-800 whitespace-nowrap active:scale-95 transition-transform shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{t.actions.newProject}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setTemplatesModalOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-medium bg-white border border-slate-200 rounded-xl text-slate-700 whitespace-nowrap active:scale-95 transition-transform shrink-0"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-slate-500" />
+                  <span>{t.actions.examples}</span>
                 </button>
               </div>
             </div>
@@ -1350,15 +1361,13 @@ export default function App() {
               </div>
             )}
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeViewKey}
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
-                className="space-y-4 sm:space-y-5"
-              >
+            <motion.div
+              key={activeViewKey}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-4 sm:space-y-5"
+            >
                 {isInitialLoading ? (
                   <InitialWorkspaceSkeleton
                     label={
@@ -1380,12 +1389,6 @@ export default function App() {
                         p.actionType,
                         p.autoSolve,
                       );
-                    }}
-                    onJumpToTransport={() => handleSelectNavTab('transport')}
-                    onJumpToBatch={() => {
-                      setCreatingProject(false);
-                      setActiveTab('compare');
-                      setCompareSubTab('batch');
                     }}
                   />
                 ) : (
@@ -1565,7 +1568,6 @@ export default function App() {
                   </>
                 )}
               </motion.div>
-            </AnimatePresence>
           </div>
         </main>
       </div>

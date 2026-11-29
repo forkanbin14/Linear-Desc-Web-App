@@ -95,12 +95,12 @@ export function SensitivityAndIis({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <div className="flex items-center gap-1 p-1 bg-white/80 border border-red-200 rounded-lg">
                   <button
                     type="button"
                     onClick={() => setDebugLang('en')}
-                    className={`px-2 py-1 text-xs font-medium rounded ${
+                    className={`px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded ${
                       debugLang === 'en' ? 'bg-red-700 text-white' : 'text-red-900'
                     }`}
                   >
@@ -109,7 +109,7 @@ export function SensitivityAndIis({
                   <button
                     type="button"
                     onClick={() => setDebugLang('bn')}
-                    className={`px-2 py-1 text-xs font-medium rounded ${
+                    className={`px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded ${
                       debugLang === 'bn' ? 'bg-red-700 text-white' : 'text-red-900'
                     }`}
                   >
@@ -120,7 +120,7 @@ export function SensitivityAndIis({
                   type="button"
                   disabled={debugging}
                   onClick={handleAiDebug}
-                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg whitespace-nowrap"
+                  className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg whitespace-nowrap"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-teal-400" />
                   {debugging ? 'Diagnosing IIS...' : 'AI Debug Assistant'}
@@ -130,7 +130,7 @@ export function SensitivityAndIis({
 
             {debugErr && <div className="text-xs text-red-700">{debugErr}</div>}
             {debugNotes && (
-              <div className="p-4 bg-white border border-red-200 rounded-lg text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
+              <div className="p-3.5 sm:p-4 bg-white border border-red-200 rounded-lg text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
                 {debugNotes}
               </div>
             )}
@@ -139,7 +139,7 @@ export function SensitivityAndIis({
           {/* Conflicting Constraints Table */}
           {result.iis && result.iis.conflictingConstraints.length > 0 && (
             <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-200">
+              <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200">
                 <h3 className="text-sm font-semibold text-slate-900">
                   Conflicting Constraints in IIS ({result.iis.conflictingConstraints.length})
                 </h3>
@@ -184,7 +184,7 @@ export function SensitivityAndIis({
           {/* Minimal Feasibility Relaxation Table */}
           {result.iis && result.iis.minimalRelaxations.length > 0 && (
             <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900">
                     Minimal Feasibility Relaxation Suggestions
@@ -197,7 +197,7 @@ export function SensitivityAndIis({
                   type="button"
                   disabled={applyingRelax}
                   onClick={handleApplyRelaxation}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg whitespace-nowrap"
+                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg whitespace-nowrap"
                 >
                   <Wand2 className="w-3.5 h-3.5" />
                   {applyingRelax ? 'Saving New Version...' : 'Apply Relaxation as New Version'}
@@ -288,7 +288,7 @@ export function SensitivityAndIis({
 
           {/* Constraint RHS Sensitivity Table */}
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">
                   Constraint Shadow Prices &amp; Allowable RHS Ranges
@@ -297,14 +297,14 @@ export function SensitivityAndIis({
                   Shadow Price holds valid while the constraint RHS stays within [Allowable Min, Allowable Max].
                 </p>
               </div>
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
-                    <th className="py-2.5 px-3">Constraint</th>
+                    <th className="py-2.5 px-3 sticky left-0 bg-slate-50 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">Constraint</th>
                     <th className="py-2.5 px-3 text-right">Shadow Price</th>
                     <th className="py-2.5 px-3 text-right">Allowable Min RHS</th>
                     <th className="py-2.5 px-3 text-right">Current RHS</th>
@@ -316,7 +316,7 @@ export function SensitivityAndIis({
                 <tbody className="divide-y divide-slate-100">
                   {result.constraintDetails.map((c) => (
                     <tr key={c.name} className="hover:bg-slate-50/70">
-                      <td className="py-2 px-3 font-mono font-medium text-slate-900">{c.name}</td>
+                      <td className="py-2 px-3 font-mono font-medium text-slate-900 sticky left-0 bg-white z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">{c.name}</td>
                       <td className="py-2 px-3 text-right font-mono font-semibold tabular-nums text-teal-800">
                         {c.shadowPrice !== null ? fmtNum(c.shadowPrice, 4) : '—'}
                       </td>
@@ -342,7 +342,7 @@ export function SensitivityAndIis({
 
           {/* Objective Coefficient Sensitivity Table */}
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200">
+            <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200">
               <h3 className="text-sm font-semibold text-slate-900">
                 Variable Reduced Costs &amp; Allowable Objective Coefficient Ranges
               </h3>
@@ -354,7 +354,7 @@ export function SensitivityAndIis({
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
-                    <th className="py-2.5 px-3">Variable</th>
+                    <th className="py-2.5 px-3 sticky left-0 bg-slate-50 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">Variable</th>
                     <th className="py-2.5 px-3 text-right">Optimal Value</th>
                     <th className="py-2.5 px-3 text-right">Reduced Cost</th>
                     <th className="py-2.5 px-3 text-right">Allowable Min Coef</th>
@@ -366,7 +366,7 @@ export function SensitivityAndIis({
                 <tbody className="divide-y divide-slate-100">
                   {result.variableDetails.map((v) => (
                     <tr key={v.name} className="hover:bg-slate-50/70">
-                      <td className="py-2 px-3 font-mono font-medium text-slate-900">{v.name}</td>
+                      <td className="py-2 px-3 font-mono font-medium text-slate-900 sticky left-0 bg-white z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">{v.name}</td>
                       <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-900">
                         {fmtNum(v.value, 4)}
                       </td>

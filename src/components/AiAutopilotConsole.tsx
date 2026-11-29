@@ -1040,24 +1040,19 @@ export function AiAutopilotConsole({
       ref={constraintsRef}
       className="fixed inset-3 sm:inset-5 z-50 pointer-events-none"
     >
-      <AnimatePresence initial={false}>
+      <AnimatePresence>
         {expanded ? (
           <motion.div
             key="ai-agent-workspace-panel"
-            layout
-            initial={{ opacity: 0, scale: 0.84, y: 24 }}
+            initial={{ opacity: 0, scale: 0.86, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.88, y: 18 }}
-            transition={{
-              duration: 0.24,
-              ease: [0.16, 1, 0.3, 1],
-              layout: { duration: 0.24, ease: [0.16, 1, 0.3, 1] },
-            }}
+            exit={{ opacity: 0, scale: 0.88, y: 16 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             style={{ transformOrigin: 'bottom right' }}
-            className={`pointer-events-auto flex flex-col transition-[width,height] duration-200 will-change-transform ${
+            className={`pointer-events-auto flex flex-col will-change-transform fixed inset-x-2 bottom-2 sm:inset-auto sm:absolute sm:bottom-0 sm:right-0 sm:w-[92vw] sm:h-[82vh] transition-[max-width,max-height] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               theaterWide
-                ? 'fixed inset-x-2 bottom-2 h-[86dvh] sm:inset-auto sm:absolute sm:bottom-0 sm:right-0 sm:w-[680px] sm:h-[82vh] sm:max-h-[780px]'
-                : 'fixed inset-x-2 bottom-2 h-[84dvh] sm:inset-auto sm:absolute sm:bottom-0 sm:right-0 sm:w-[465px] sm:h-[610px] sm:max-h-[84vh]'
+                ? 'h-[min(86dvh,calc(100dvh-16px))] sm:max-w-[680px] sm:max-h-[780px]'
+                : 'h-[min(85dvh,calc(100dvh-16px))] sm:max-w-[465px] sm:max-h-[610px]'
             }`}
           >
             <Card className="h-full p-0 gap-0 bg-white border border-slate-200/90 rounded-2xl shadow-2xl shadow-slate-950/25 flex flex-col overflow-hidden ring-1 ring-slate-900/5">
@@ -1131,16 +1126,16 @@ export function AiAutopilotConsole({
                       size="icon-sm"
                       onClick={onToggleExpand}
                       aria-label={t.autopilot.hideStudio}
-                      className="text-slate-300 hover:text-white hover:bg-white/10 rounded-lg"
+                      className="group text-slate-300 hover:text-white hover:bg-white/10 rounded-lg"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
                     </Button>
                   </div>
                 </div>
               </div>
 
               {/* Conversation & Execution Feed */}
-              <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-slate-50/75">
+              <div className="flex-1 overflow-y-auto overscroll-contain px-3 sm:px-4 py-3.5 sm:py-4 space-y-3.5 sm:space-y-4 bg-slate-50/75">
                 {/* Structured Agent Welcome & Quick Action Matrix */}
                 <motion.div
                   initial={{ opacity: 0, y: 8 }}
@@ -1409,7 +1404,7 @@ export function AiAutopilotConsole({
               </div>
 
               {/* Pro Agent Command Composer Dock */}
-              <div className="p-3 bg-white border-t border-slate-200 shrink-0 space-y-2">
+              <div className="p-2.5 sm:p-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] sm:pb-3 bg-white border-t border-slate-200 shrink-0 space-y-2">
                 {isInterviewActive && (
                   <div className="flex items-center justify-between gap-2 px-2.5 py-1 bg-teal-50 border border-teal-200/80 rounded-xl text-[11px]">
                     <span className="font-semibold text-teal-900 truncate">
@@ -1541,7 +1536,7 @@ export function AiAutopilotConsole({
                               ? 'ভয়েস ইনপুট'
                               : 'Voice input'
                         }
-                        className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-colors border ${
+                        className={`relative w-9 h-9 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-colors border ${
                           voiceState === 'listening' || voiceState === 'recording'
                             ? 'bg-black border-emerald-500/70 text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.28)]'
                             : voiceState === 'transcribing'
@@ -1606,7 +1601,7 @@ export function AiAutopilotConsole({
                             }}
                             title={lang === 'bn' ? 'চলমান — থামাতে ক্লিক করুন' : 'Running — Click to stop'}
                             aria-label={lang === 'bn' ? 'থামান' : 'Stop'}
-                            className="relative w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center shadow-sm transition-colors"
+                            className="relative w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center shadow-sm transition-colors"
                           >
                             <motion.span
                               animate={{ scale: [1, 1.25, 1], opacity: [0.45, 0, 0.45] }}
@@ -1619,7 +1614,7 @@ export function AiAutopilotConsole({
                           <Button
                             type="submit"
                             disabled={retryAction !== null || !input.trim()}
-                            className="h-8 px-3.5 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white text-xs font-semibold shadow-xs"
+                            className="h-9 sm:h-8 px-3.5 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-700 hover:from-teal-800 hover:to-emerald-800 text-white text-xs font-semibold shadow-xs"
                           >
                             <span>
                               {interviewStage === 'final_description'

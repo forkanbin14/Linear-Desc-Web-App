@@ -169,7 +169,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
             type="button"
             disabled={sweeping || !targetName}
             onClick={runWhatIf}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg whitespace-nowrap w-full sm:w-auto"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg whitespace-nowrap w-full sm:w-auto"
           >
             <Play className="w-3.5 h-3.5" />
             {sweeping ? 'Running Sweep...' : 'Run Parametric Sweep'}
@@ -190,7 +190,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
                     : (spec.variables[0]?.name ?? ''),
                 );
               }}
-              className="mt-1 w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
             >
               <option value="constraint_rhs">Constraint RHS Limit</option>
               <option value="objective_coef">Objective Coefficient</option>
@@ -202,7 +202,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
             <select
               value={targetName}
               onChange={(e) => setTargetName(e.target.value)}
-              className="mt-1 w-full px-2.5 py-1.5 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
             >
               {targetType === 'constraint_rhs'
                 ? spec.constraints.map((c) => (
@@ -225,7 +225,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
               step="any"
               value={minVal}
               onChange={(e) => setMinVal(Number(e.target.value) || 0)}
-              className="mt-1 w-full px-2.5 py-1.5 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
             />
           </label>
 
@@ -236,7 +236,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
               step="any"
               value={maxVal}
               onChange={(e) => setMaxVal(Number(e.target.value) || 0)}
-              className="mt-1 w-full px-2.5 py-1.5 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
             />
           </label>
 
@@ -248,7 +248,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
               max={15}
               value={steps}
               onChange={(e) => setSteps(Math.min(15, Math.max(3, Number(e.target.value) || 7)))}
-              className="mt-1 w-full px-2.5 py-1.5 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
             />
           </label>
         </div>
@@ -262,8 +262,8 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
         {sweepPoints.length > 0 && (
           <div className="space-y-4 pt-2">
             {validPts.length >= 2 && (
-              <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/40 overflow-x-auto">
-                <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full min-w-[460px] max-w-3xl h-52 mx-auto">
+              <div className="border border-slate-200 rounded-lg p-2 sm:p-3 bg-slate-50/40 overflow-x-auto">
+                <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full min-w-[340px] max-w-3xl aspect-[680/210] max-h-[220px] mx-auto">
                   {/* Horizontal grid lines */}
                   {[0, 0.5, 1].map((t) => {
                     const y = chartH - padB - t * (chartH - padT - padB);
@@ -391,7 +391,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
               <select
                 value={runAId}
                 onChange={(e) => setRunAId(e.target.value)}
-                className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-1.5 font-mono bg-slate-50 border border-slate-200 rounded-lg truncate"
+                className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg truncate"
               >
                 {runs.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -403,7 +403,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
               <select
                 value={runBId}
                 onChange={(e) => setRunBId(e.target.value)}
-                className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-1.5 font-mono bg-slate-50 border border-slate-200 rounded-lg truncate"
+                className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg truncate"
               >
                 {runs.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -423,7 +423,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
 
         {!comparing && comparison && (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg">
                 <div className="text-xs text-slate-500">Baseline Objective (v{comparison.runA.versionNumber})</div>
                 <div className="mt-1 text-lg font-mono font-semibold tabular-nums text-slate-900">

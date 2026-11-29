@@ -9,7 +9,6 @@ import {
   Sigma,
   Sparkles,
   Trash2,
-  Truck,
   Upload,
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -42,8 +41,6 @@ interface CreateProjectStudioProps {
     autoSolve: boolean;
     actionType: 'MODEL_CREATED' | 'EXCEL_IMPORTED' | 'AI_SPEC_CONFIRMED';
   }) => Promise<void>;
-  onJumpToTransport: () => void;
-  onJumpToBatch: () => void;
 }
 
 const DOMAINS: Array<NonNullable<ModelSpec['domain']>> = [
@@ -59,8 +56,6 @@ export function CreateProjectStudio({
   hasExistingProjects,
   onCancel,
   onCreateProject,
-  onJumpToTransport,
-  onJumpToBatch,
 }: CreateProjectStudioProps) {
   const { lang, currency, setCurrency, currencySymbol, t } = useLanguage();
   const [inputMethod, setInputMethod] = useState<InputMethod>('visual');
@@ -382,23 +377,8 @@ export function CreateProjectStudio({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onJumpToTransport}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg whitespace-nowrap"
-          >
-            <Truck className="w-3.5 h-3.5 text-teal-700" />
-            {t.creator.transportTool}
-          </button>
-          <button
-            type="button"
-            onClick={onJumpToBatch}
-            className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg whitespace-nowrap"
-          >
-            {t.creator.batchTool}
-          </button>
-          {hasExistingProjects && onCancel && (
+        {hasExistingProjects && onCancel && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onCancel}
@@ -406,8 +386,8 @@ export function CreateProjectStudio({
             >
               {t.actions.cancel}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </motion.div>
 
       {errorMsg && (
@@ -669,26 +649,26 @@ export function CreateProjectStudio({
         )}
 
         {/* VISUAL FORM EDITOR (Always visible as canonical editor below or active) */}
-        <div className="space-y-5 pt-2">
+        <div className="space-y-4 sm:space-y-5 pt-2">
           {/* Objective Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-50 border border-slate-200 rounded-lg">
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 bg-slate-50 border border-slate-200 rounded-xl">
             <div>
               <div className="text-xs font-semibold text-slate-900">{t.creator.objTitle}</div>
               <div className="text-xs text-slate-500">{t.creator.objDesc}</div>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-lg text-xs">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+              <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-lg text-xs flex-1 sm:flex-initial">
                 <button
                   type="button"
                   onClick={() => setObjSense('max')}
-                  className={`px-3 py-1 rounded-md font-medium transition-colors ${objSense === 'max' ? 'bg-teal-700 text-white' : 'text-slate-600'}`}
+                  className={`flex-1 sm:flex-initial px-3 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-md font-medium transition-colors ${objSense === 'max' ? 'bg-teal-700 text-white' : 'text-slate-600'}`}
                 >
                   {t.creator.maximizeZ}
                 </button>
                 <button
                   type="button"
                   onClick={() => setObjSense('min')}
-                  className={`px-3 py-1 rounded-md font-medium transition-colors ${objSense === 'min' ? 'bg-teal-700 text-white' : 'text-slate-600'}`}
+                  className={`flex-1 sm:flex-initial px-3 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-md font-medium transition-colors ${objSense === 'min' ? 'bg-teal-700 text-white' : 'text-slate-600'}`}
                 >
                   {t.creator.minimizeZ}
                 </button>
@@ -700,28 +680,146 @@ export function CreateProjectStudio({
                   step="any"
                   value={objOffset}
                   onChange={(e) => setObjOffset(Number(e.target.value) || 0)}
-                  className="w-20 px-2 py-1 font-mono text-right bg-white border border-slate-200 rounded"
+                  className="w-20 px-2 py-1.5 sm:py-1 font-mono text-right bg-white border border-slate-200 rounded"
                 />
               </label>
             </div>
           </div>
 
-          {/* Decision Variables Table */}
-          <div className="border border-slate-200 rounded-lg overflow-hidden">
-            <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          {/* Decision Variables: Mobile Card Stack + Desktop Spreadsheet */}
+          <div className="border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-3.5 sm:px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
               <div className="text-xs font-semibold text-slate-900">
                 {t.creator.varsTitle} ({variables.length})
               </div>
               <button
                 type="button"
                 onClick={addVariable}
-                className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-800 bg-white hover:bg-teal-50 border border-teal-200 rounded-md"
+                className="flex items-center gap-1 px-3 py-1.5 sm:px-2.5 sm:py-1 min-h-[36px] sm:min-h-0 text-xs font-medium text-teal-800 bg-white hover:bg-teal-50 border border-teal-200 rounded-lg active:scale-95 transition-transform"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t.creator.addVariable}
               </button>
             </div>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Card View (< 640px) */}
+            <div className="sm:hidden p-3 space-y-2.5 bg-slate-50/40">
+              {variables.map((v, idx) => (
+                <div key={idx} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5 text-xs">
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[11px] font-medium text-slate-500 block mb-1">Variable</span>
+                      <input
+                        type="text"
+                        value={v.name}
+                        onChange={(e) => updateVariable(idx, { name: e.target.value })}
+                        className="w-full px-2.5 py-2 font-mono bg-slate-50 border border-slate-200 rounded-lg focus:border-teal-600 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div className="w-32 shrink-0">
+                      <span className="text-[11px] font-medium text-slate-500 block mb-1">Domain</span>
+                      <select
+                        value={v.type}
+                        onChange={(e) => {
+                          const t = e.target.value as VariableType;
+                          updateVariable(idx, {
+                            type: t,
+                            lb: t === 'binary' ? 0 : v.lb,
+                            ub: t === 'binary' ? 1 : v.ub,
+                          });
+                        }}
+                        className="w-full px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg"
+                      >
+                        <option value="continuous">Continuous</option>
+                        <option value="integer">Integer</option>
+                        <option value="binary">Binary</option>
+                      </select>
+                    </div>
+                    {variables.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeVariable(idx)}
+                        aria-label={`Delete ${v.name}`}
+                        className="mt-5 p-2 text-slate-400 hover:text-red-600 rounded-lg shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <label className="block">
+                      <span className="text-[11px] text-slate-500 block mb-1">LB</span>
+                      <input
+                        type="text"
+                        disabled={v.type === 'binary'}
+                        value={v.lb === null ? '' : v.lb}
+                        placeholder="-inf"
+                        onChange={(e) => {
+                          const raw = e.target.value.trim();
+                          if (raw === '' || raw === '-inf') updateVariable(idx, { lb: null });
+                          else if (!Number.isNaN(Number(raw))) updateVariable(idx, { lb: Number(raw) });
+                        }}
+                        className="w-full px-2 py-1.5 font-mono text-right bg-slate-50 border border-slate-200 rounded-lg disabled:opacity-50"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-[11px] text-slate-500 block mb-1">UB</span>
+                      <input
+                        type="text"
+                        disabled={v.type === 'binary'}
+                        value={v.ub === null ? '' : v.ub}
+                        placeholder="+inf"
+                        onChange={(e) => {
+                          const raw = e.target.value.trim();
+                          if (raw === '' || raw === 'inf' || raw === '+inf') updateVariable(idx, { ub: null });
+                          else if (!Number.isNaN(Number(raw))) updateVariable(idx, { ub: Number(raw) });
+                        }}
+                        className="w-full px-2 py-1.5 font-mono text-right bg-slate-50 border border-slate-200 rounded-lg disabled:opacity-50"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="text-[11px] text-slate-500 block mb-1">Obj Coef</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={objTerms[v.name] ?? 0}
+                        onChange={(e) =>
+                          setObjTerms((prev) => ({ ...prev, [v.name]: Number(e.target.value) || 0 }))
+                        }
+                        className="w-full px-2 py-1.5 font-mono text-right bg-slate-50 border border-slate-200 rounded-lg"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <label className="block">
+                      <span className="text-[11px] text-slate-500 block mb-1">Unit</span>
+                      <input
+                        type="text"
+                        value={v.unit ?? ''}
+                        placeholder="units"
+                        onChange={(e) => updateVariable(idx, { unit: e.target.value })}
+                        className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg"
+                      />
+                    </label>
+                    <label className="block col-span-2">
+                      <span className="text-[11px] text-slate-500 block mb-1">Description</span>
+                      <input
+                        type="text"
+                        value={v.description ?? ''}
+                        placeholder="Description"
+                        onChange={(e) => updateVariable(idx, { description: e.target.value })}
+                        className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg"
+                      />
+                    </label>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View (>= 640px) */}
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500 bg-white">
@@ -839,22 +937,91 @@ export function CreateProjectStudio({
             </div>
           </div>
 
-          {/* Constraints Matrix Builder */}
-          <div className="border border-slate-200 rounded-lg overflow-hidden">
-            <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          {/* Constraints Matrix Builder: Mobile Card Stack + Desktop Table */}
+          <div className="border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-3.5 sm:px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
               <div className="text-xs font-semibold text-slate-900">
                 {t.creator.constraintsTitle} ({constraints.length})
               </div>
               <button
                 type="button"
                 onClick={addConstraint}
-                className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-teal-800 bg-white hover:bg-teal-50 border border-teal-200 rounded-md"
+                className="flex items-center gap-1 px-3 py-1.5 sm:px-2.5 sm:py-1 min-h-[36px] sm:min-h-0 text-xs font-medium text-teal-800 bg-white hover:bg-teal-50 border border-teal-200 rounded-lg active:scale-95 transition-transform"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t.creator.addConstraint}
               </button>
             </div>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Card View (< 640px) */}
+            <div className="sm:hidden p-3 space-y-2.5 bg-slate-50/40">
+              {constraints.map((c, cIdx) => (
+                <div key={cIdx} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5 text-xs">
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[11px] font-medium text-slate-500 block mb-1">Constraint Name</span>
+                      <input
+                        type="text"
+                        value={c.name}
+                        onChange={(e) => updateConstraint(cIdx, { name: e.target.value })}
+                        className="w-full px-2.5 py-2 font-mono bg-slate-50 border border-slate-200 rounded-lg focus:border-teal-600 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeConstraint(cIdx)}
+                      aria-label={`Delete ${c.name}`}
+                      className="mt-5 p-2 text-slate-400 hover:text-red-600 rounded-lg shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {variables.map((v) => (
+                      <label key={v.name} className="block">
+                        <span className="text-[11px] font-mono text-slate-500 block mb-1 truncate">{v.name} Coef</span>
+                        <input
+                          type="number"
+                          step="any"
+                          value={c.terms[v.name] ?? 0}
+                          onChange={(e) => updateConstraintCoef(cIdx, v.name, e.target.value)}
+                          className="w-full px-2 py-1.5 font-mono text-right bg-slate-50 border border-slate-200 rounded-lg focus:border-teal-600 focus:bg-white focus:outline-none"
+                        />
+                      </label>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
+                    <label className="block">
+                      <span className="text-[11px] text-slate-500 block mb-1">Sense</span>
+                      <select
+                        value={c.sense}
+                        onChange={(e) => updateConstraint(cIdx, { sense: e.target.value as ConstraintSense })}
+                        className="w-full px-2 py-1.5 font-mono bg-slate-50 border border-slate-200 rounded-lg"
+                      >
+                        <option value="<=">&le;</option>
+                        <option value=">=">&ge;</option>
+                        <option value="==">=</option>
+                      </select>
+                    </label>
+                    <label className="block col-span-2">
+                      <span className="text-[11px] text-slate-500 block mb-1">RHS Limit</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={c.rhs}
+                        onChange={(e) => updateConstraint(cIdx, { rhs: Number(e.target.value) || 0 })}
+                        className="w-full px-2.5 py-1.5 font-mono text-right bg-slate-50 border border-slate-200 rounded-lg"
+                      />
+                    </label>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View (>= 640px) */}
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500 bg-white">
@@ -932,7 +1099,7 @@ export function CreateProjectStudio({
             <button
               type="button"
               onClick={() => setShowQpSection((s) => !s)}
-              className="text-xs font-medium text-teal-800 hover:underline"
+              className="text-xs font-medium text-teal-800 hover:underline py-1"
             >
               {showQpSection ? 'Hide Quadratic Objective Matrix (Convex QP)' : '+ Add Quadratic Risk / Hessian Terms (Optional Convex QP)'}
             </button>
@@ -983,7 +1150,7 @@ export function CreateProjectStudio({
                     <button
                       type="button"
                       onClick={() => setQuadraticTerms((prev) => prev.filter((_, idx) => idx !== qi))}
-                      className="text-slate-400 hover:text-red-600"
+                      className="text-slate-400 hover:text-red-600 p-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1025,7 +1192,7 @@ export function CreateProjectStudio({
               type="button"
               disabled={submitting}
               onClick={() => handleSubmitProject(false)}
-              className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg whitespace-nowrap w-full sm:w-auto"
+              className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg whitespace-nowrap w-full sm:w-auto active:scale-[0.98] transition-transform"
             >
               <FolderPlus className="w-3.5 h-3.5" />
               {t.actions.saveProjectOnly}
@@ -1035,7 +1202,7 @@ export function CreateProjectStudio({
               type="button"
               disabled={submitting}
               onClick={() => handleSubmitProject(true)}
-              className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg whitespace-nowrap w-full sm:w-auto"
+              className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg whitespace-nowrap w-full sm:w-auto"
             >
               <Play className="w-3.5 h-3.5" />
               {submitting ? t.actions.creatingSolving : t.actions.createAndSolve}
@@ -1043,7 +1210,7 @@ export function CreateProjectStudio({
           </div>
         </div>
 
-        <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5 text-xs overflow-x-auto">
+        <div className="p-3 sm:p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5 text-xs overflow-x-auto">
           <div><LatexBlock math={latex.objectiveLatex} /></div>
           {latex.constraintsLatex.map((c, idx) => (
             <div key={idx} className="pl-2"><LatexBlock math={c} /></div>

@@ -58,13 +58,13 @@ export function AiDraftModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/45 flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="w-4 h-4 text-teal-700" />
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+    <div className="fixed inset-0 z-50 bg-slate-950/55 sm:backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden shadow-xl">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Sparkles className="w-4 h-4 text-teal-700 shrink-0" />
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-slate-900 truncate">
                 Natural Language → Validated Model Spec
               </h2>
               <p className="text-xs text-slate-500">
@@ -75,25 +75,25 @@ export function AiDraftModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg"
+            className="group p-2 sm:p-1.5 text-slate-400 hover:text-slate-700 rounded-lg shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-4">
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-semibold text-slate-700">
                 Describe Problem (English, Bengali, or Banglish)
               </label>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {EXAMPLE_PROMPTS.map((ex, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => setPrompt(ex)}
-                    className="px-2 py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded"
+                    className="px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md"
                   >
                     Example {idx + 1}
                   </button>
@@ -112,7 +112,7 @@ export function AiDraftModal({
                 type="button"
                 disabled={loading || !prompt.trim()}
                 onClick={generateDraft}
-                className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg"
               >
                 <Sparkles className="w-3.5 h-3.5 text-teal-400" />
                 {loading ? 'Formulating & Validating Spec...' : 'Generate Draft Spec'}
@@ -195,11 +195,11 @@ export function AiDraftModal({
         </div>
 
         {draft && (
-          <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-end gap-2">
+          <div className="px-3.5 sm:px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg"
+              className="px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg"
             >
               Discard Draft
             </button>
@@ -216,7 +216,7 @@ export function AiDraftModal({
                     setSaving(false);
                   }
                 }}
-                className="px-3.5 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 disabled:opacity-50 rounded-lg"
+                className="px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 disabled:opacity-50 rounded-lg"
               >
                 Commit to Current Project
               </button>
@@ -233,7 +233,7 @@ export function AiDraftModal({
                   setSaving(false);
                 }
               }}
-              className="px-4 py-1.5 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
+              className="px-4 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
             >
               {saving ? 'Saving...' : 'Confirm & Create New Project'}
             </button>

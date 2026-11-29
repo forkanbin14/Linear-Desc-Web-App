@@ -284,9 +284,9 @@ export function ShareModal({ open, onClose, projectId, spec, activeRun }: ShareM
                 size="icon-sm"
                 onClick={onClose}
                 aria-label={t.actions.dismiss}
-                className="text-slate-300 hover:text-white hover:bg-white/10 rounded-lg shrink-0"
+                className="group text-slate-300 hover:text-white hover:bg-white/10 rounded-lg shrink-0"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
               </Button>
             </div>
           </DialogHeader>

@@ -88,7 +88,7 @@ export function Sidebar({
       </div>
 
       {/* Staggered Scrollable Body */}
-      <div className="flex-1 overflow-y-auto divide-y divide-slate-200/80">
+      <div className="flex-1 overflow-y-auto overscroll-contain divide-y divide-slate-200/80">
         {/* Workspace Navigation Links */}
         <motion.div
           initial={{ opacity: 0, x: -12 }}
@@ -109,7 +109,7 @@ export function Sidebar({
                 whileTap={{ scale: 0.985 }}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`relative w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg transition-colors ${
+                className={`relative w-full flex items-center gap-2.5 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium rounded-lg transition-colors ${
                   active ? 'text-white font-semibold' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
@@ -304,7 +304,7 @@ export function Sidebar({
                         type="button"
                         onClick={() => onDeleteProject(p.id)}
                         title={`Delete ${p.name}`}
-                        className="p-1 text-slate-300 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                        className="p-1.5 sm:p-1 text-slate-400 hover:text-red-600 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

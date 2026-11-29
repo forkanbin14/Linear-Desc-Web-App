@@ -357,7 +357,7 @@ export function FeasibleRegion2DChart({ spec, result }: FeasibleRegionProps) {
   const LINE_COLORS = ['#64748b', '#0284c7', '#7c3aed', '#d97706', '#dc2626', '#059669'];
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+    <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-slate-900">
@@ -376,7 +376,7 @@ export function FeasibleRegion2DChart({ spec, result }: FeasibleRegionProps) {
             <select
               value={safeX}
               onChange={(e) => setVarX(e.target.value)}
-              className="px-2 py-1 font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900"
+              className="px-2 py-1.5 sm:py-1 font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900"
             >
               {validVars.map((v) => (
                 <option key={v} value={v}>{v}</option>
@@ -388,7 +388,7 @@ export function FeasibleRegion2DChart({ spec, result }: FeasibleRegionProps) {
             <select
               value={safeY}
               onChange={(e) => setVarY(e.target.value)}
-              className="px-2 py-1 font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900"
+              className="px-2 py-1.5 sm:py-1 font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900"
             >
               {validVars.map((v) => (
                 <option key={v} value={v}>{v}</option>
@@ -404,8 +404,8 @@ export function FeasibleRegion2DChart({ spec, result }: FeasibleRegionProps) {
         </div>
       ) : geometry ? (
         <div className="space-y-2">
-          <div className="border border-slate-200 rounded-lg bg-slate-50/40 p-2 overflow-x-auto">
-            <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-72">
+          <div className="border border-slate-200 rounded-lg bg-slate-50/40 p-1.5 sm:p-2 overflow-hidden">
+            <svg viewBox={`0 0 ${W} ${H}`} className="w-full aspect-[560/300] max-h-[300px]">
               <defs>
                 <clipPath id="plot-area-clip">
                   <rect x={padL} y={padT} width={W - padL - padR} height={H - padT - padB} />
@@ -578,7 +578,7 @@ export function SensitivityRhsChart({ constraints }: SensitivityChartProps) {
   if (ranged.length === 0) return null;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+    <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3">
       <div>
         <h3 className="text-sm font-semibold text-slate-900">
           Allowable RHS Stability Intervals (Visual Range Chart)
@@ -588,7 +588,7 @@ export function SensitivityRhsChart({ constraints }: SensitivityChartProps) {
         </p>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-3 sm:space-y-2.5">
         {ranged.slice(0, 10).map((c) => {
           const cur = c.rhs;
           const lo = c.allowableRhsMin ?? cur - Math.max(10, Math.abs(cur) * 0.5);
@@ -597,14 +597,17 @@ export function SensitivityRhsChart({ constraints }: SensitivityChartProps) {
           const curPct = Math.min(96, Math.max(4, ((cur - lo) / span) * 100));
 
           return (
-            <div key={c.name} className="grid grid-cols-12 items-center gap-3 text-xs">
-              <div className="col-span-4 font-mono text-slate-800 truncate" title={c.name}>
+            <div key={c.name} className="grid grid-cols-12 items-center gap-x-2 gap-y-1 sm:gap-3 text-xs">
+              <div className="col-span-6 sm:col-span-4 font-mono text-slate-800 truncate" title={c.name}>
                 {c.name}
               </div>
-              <div className="col-span-2 text-right font-mono tabular-nums text-slate-500">
+              <div className="col-span-6 sm:hidden text-right font-mono tabular-nums text-[11px] text-slate-600">
+                [{c.allowableRhsMin !== null ? fmtNum(c.allowableRhsMin, 1) : '-∞'}, {c.allowableRhsMax !== null ? fmtNum(c.allowableRhsMax, 1) : '+∞'}]
+              </div>
+              <div className="hidden sm:block sm:col-span-2 text-right font-mono tabular-nums text-slate-500">
                 {c.allowableRhsMin !== null ? fmtNum(c.allowableRhsMin, 2) : '-∞'}
               </div>
-              <div className="col-span-4 relative h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div className="col-span-12 sm:col-span-4 relative h-2.5 sm:h-3 bg-slate-100 rounded-full overflow-hidden">
                 <div className="absolute inset-y-0 left-0 right-0 bg-teal-600/20" />
                 <div
                   className="absolute top-0 bottom-0 w-1.5 bg-teal-700 rounded-full -translate-x-1/2"
@@ -612,7 +615,7 @@ export function SensitivityRhsChart({ constraints }: SensitivityChartProps) {
                   title={`Current RHS: ${fmtNum(cur, 4)}`}
                 />
               </div>
-              <div className="col-span-2 font-mono tabular-nums text-slate-500">
+              <div className="hidden sm:block sm:col-span-2 font-mono tabular-nums text-slate-500">
                 {c.allowableRhsMax !== null ? fmtNum(c.allowableRhsMax, 2) : '+∞'}
               </div>
             </div>

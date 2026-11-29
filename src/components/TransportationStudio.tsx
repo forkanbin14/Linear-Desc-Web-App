@@ -232,7 +232,7 @@ export function TransportationStudio({
       {/* MODE 1: TRANSPORTATION PROBLEM */}
       {mode === 'transportation' && (
         <div className="space-y-5">
-          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-slate-600 font-mono tabular-nums">
                 Total Supply: <strong className="text-slate-900">{totalSupply}</strong> · Total Demand:{' '}
@@ -241,18 +241,18 @@ export function TransportationStudio({
                   {Math.abs(totalSupply - totalDemand) < 1e-6 ? 'Balanced' : 'Unbalanced (Auto-Dummy)'}
                 </strong>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={loadUnbalancedPreset}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg"
+                  className="px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg"
                 >
                   Load Unbalanced Preset
                 </button>
                 <button
                   type="button"
                   onClick={addSource}
-                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg"
+                  className="flex items-center justify-center gap-1 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Source
@@ -260,7 +260,7 @@ export function TransportationStudio({
                 <button
                   type="button"
                   onClick={addDestination}
-                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg"
+                  className="flex items-center justify-center gap-1 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Dest
@@ -269,7 +269,7 @@ export function TransportationStudio({
                   type="button"
                   disabled={transLoading}
                   onClick={solveTransport}
-                  className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg"
+                  className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg whitespace-nowrap"
                 >
                   <Play className="w-3.5 h-3.5" />
                   {transLoading ? t.actions.solving : t.transport.solveTransport}
@@ -287,9 +287,9 @@ export function TransportationStudio({
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                    <th className="py-2 px-3">Source \ Destination Cost</th>
+                    <th className="py-2 px-3 sticky left-0 bg-slate-50 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">Source \ Dest Cost</th>
                     {destinations.map((d, j) => (
-                      <th key={j} className="py-2 px-2 min-w-[110px]">
+                      <th key={j} className="py-2 px-2 min-w-[105px]">
                         <div className="flex items-center gap-1">
                           <input
                             type="text"
@@ -305,19 +305,19 @@ export function TransportationStudio({
                         </div>
                       </th>
                     ))}
-                    <th className="py-2 px-3 text-right bg-teal-50/60 text-teal-900">Supply</th>
+                    <th className="py-2 px-3 text-right bg-teal-50 text-teal-900">Supply</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {sources.map((s, i) => (
                     <tr key={i}>
-                      <td className="py-2 px-3">
+                      <td className="py-2 px-3 sticky left-0 bg-white z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
                         <div className="flex items-center gap-1.5">
                           <input
                             type="text"
                             value={s}
                             onChange={(e) => setSources((p) => p.map((x, idx) => (idx === i ? e.target.value : x)))}
-                            className="w-32 px-2 py-1 font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded"
+                            className="w-28 sm:w-32 px-2 py-1 font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded"
                           />
                           {sources.length > 1 && (
                             <button type="button" onClick={() => removeSource(i)} className="text-slate-400 hover:text-red-600">
@@ -354,8 +354,8 @@ export function TransportationStudio({
                       </td>
                     </tr>
                   ))}
-                  <tr className="bg-amber-50/50 font-semibold">
-                    <td className="py-2 px-3 text-amber-900">Demand</td>
+                  <tr className="bg-amber-50/70 font-semibold">
+                    <td className="py-2 px-3 text-amber-900 sticky left-0 bg-amber-50 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">Demand</td>
                     {destinations.map((_, j) => (
                       <td key={j} className="py-1.5 px-2">
                         <input
@@ -383,57 +383,53 @@ export function TransportationStudio({
 
           {!transLoading && transResult && (
             <div className="space-y-5">
-              {/* Staggered Animated KPI Strip */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {/* Staggered Animated 2x2 Mobile KPI Strip */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.25, delay: 0 }}
-                  className="bg-white border border-slate-200 rounded-xl p-4"
+                  transition={{ duration: 0.22, delay: 0 }}
+                  className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 sm:hover:-translate-y-0.5 transition-transform duration-150"
                 >
-                  <div className="text-xs text-slate-500">Minimum Transportation Cost</div>
-                  <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-teal-800">
+                  <div className="text-[11px] sm:text-xs text-slate-500 truncate">Minimum Cost</div>
+                  <div className="mt-1 text-lg sm:text-2xl font-semibold font-mono tabular-nums text-teal-800 truncate">
                     {currencySymbol}{fmtNum(transResult.optimalTotalCost, 2)}
                   </div>
-                  <div className="mt-1 text-xs text-slate-500">{transResult.status} (HiGHS LP)</div>
+                  <div className="mt-1 text-[11px] sm:text-xs text-slate-500 truncate">{transResult.status} (HiGHS LP)</div>
                 </motion.div>
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.25, delay: 0.05 }}
-                  className="bg-white border border-slate-200 rounded-xl p-4"
+                  transition={{ duration: 0.22, delay: 0.04 }}
+                  className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 sm:hover:-translate-y-0.5 transition-transform duration-150"
                 >
-                  <div className="text-xs text-slate-500">Vogel&apos;s Initial BFS (VAM)</div>
-                  <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-slate-900">
+                  <div className="text-[11px] sm:text-xs text-slate-500 truncate">Vogel&apos;s Initial BFS</div>
+                  <div className="mt-1 text-lg sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 truncate">
                     {currencySymbol}{fmtNum(transResult.vamTotalCost, 2)}
                   </div>
-                  <div className="mt-1 text-xs text-slate-500">{transResult.vamSteps.length} VAM allocations</div>
+                  <div className="mt-1 text-[11px] sm:text-xs text-slate-500 truncate">{transResult.vamSteps.length} VAM allocations</div>
                 </motion.div>
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.25, delay: 0.1 }}
-                  className="bg-white border border-slate-200 rounded-xl p-4"
+                  transition={{ duration: 0.22, delay: 0.08 }}
+                  className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 sm:hover:-translate-y-0.5 transition-transform duration-150"
                 >
-                  <div className="text-xs text-slate-500">Optimization Gain vs VAM</div>
-                  <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-emerald-700">
+                  <div className="text-[11px] sm:text-xs text-slate-500 truncate">Gain vs VAM</div>
+                  <div className="mt-1 text-lg sm:text-2xl font-semibold font-mono tabular-nums text-emerald-700 truncate">
                     {currencySymbol}{fmtNum(transResult.costSavingsVsVam, 2)}
                   </div>
-                  <div className="mt-1 text-xs text-slate-500">Saved via exact LP pivot</div>
+                  <div className="mt-1 text-[11px] sm:text-xs text-slate-500 truncate">Saved via exact LP pivot</div>
                 </motion.div>
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.25, delay: 0.15 }}
-                  className="bg-white border border-slate-200 rounded-xl p-4"
+                  transition={{ duration: 0.22, delay: 0.12 }}
+                  className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 sm:hover:-translate-y-0.5 transition-transform duration-150"
                 >
-                  <div className="text-xs text-slate-500">Network Balance</div>
-                  <div className="mt-1 text-sm font-semibold text-slate-900">
-                    {transResult.balanced ? 'Balanced' : 'Dummy Node Inserted'}
+                  <div className="text-[11px] sm:text-xs text-slate-500 truncate">Network Balance</div>
+                  <div className="mt-1 text-sm font-semibold text-slate-900 truncate">
+                    {transResult.balanced ? 'Balanced' : 'Dummy Node'}
                   </div>
                   <div className="mt-1 text-[11px] text-slate-500 line-clamp-2">{transResult.balanceNote}</div>
                 </motion.div>
@@ -442,17 +438,17 @@ export function TransportationStudio({
               {/* Optimal Shipment Matrix + Bipartite SVG Flow Graph */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                  <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-slate-900">Optimal Shipment Plan (Units &amp; Unit Cost)</h3>
-                    <span className="text-xs font-mono text-slate-500">Dual potentials uᵢ / vⱼ shown</span>
+                    <span className="text-xs font-mono text-slate-500">Dual potentials uᵢ / vⱼ</span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
                         <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
-                          <th className="py-2 px-3">Source (uᵢ)</th>
+                          <th className="py-2 px-3 sticky left-0 bg-slate-50 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">Source (uᵢ)</th>
                           {transResult.effectiveDestinations.map((d, j) => (
-                            <th key={j} className="py-2 px-3 text-right">
+                            <th key={j} className="py-2 px-3 text-right whitespace-nowrap">
                               <div>{d}</div>
                               <div className="font-mono text-[10px] text-teal-700">v={fmtNum(transResult.vPotentials[j], 1)}</div>
                             </th>
@@ -462,7 +458,7 @@ export function TransportationStudio({
                       <tbody className="divide-y divide-slate-100">
                         {transResult.effectiveSources.map((s, i) => (
                           <tr key={i}>
-                            <td className="py-2 px-3 font-medium text-slate-900">
+                            <td className="py-2 px-3 font-medium text-slate-900 sticky left-0 bg-white z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap">
                               <div>{s}</div>
                               <div className="font-mono text-[10px] text-teal-700">u={fmtNum(transResult.uPotentials[i], 1)}</div>
                             </td>
@@ -491,7 +487,7 @@ export function TransportationStudio({
                 {/* Bipartite Distribution Network Graph */}
                 <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-2">
                   <h3 className="text-sm font-semibold text-slate-900">Optimal Distribution Flow Graph</h3>
-                  <svg viewBox="0 0 420 260" className="w-full h-48 sm:h-60 bg-slate-50/50 border border-slate-100 rounded-lg">
+                  <svg viewBox="0 0 420 260" className="w-full aspect-[420/260] max-h-[260px] bg-slate-50/50 border border-slate-100 rounded-lg">
                     {(() => {
                       const M = transResult.effectiveSources.length;
                       const N = transResult.effectiveDestinations.length;
@@ -572,7 +568,7 @@ export function TransportationStudio({
       {/* MODE 2: HUNGARIAN ASSIGNMENT PROBLEM */}
       {mode === 'assignment' && (
         <div className="space-y-5">
-          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-slate-600 font-medium">Objective Sense:</span>
@@ -580,14 +576,14 @@ export function TransportationStudio({
                   <button
                     type="button"
                     onClick={() => setAssignSense('min')}
-                    className={`px-2.5 py-1 rounded-md font-medium ${assignSense === 'min' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
+                    className={`px-2.5 py-1.5 sm:py-1 rounded-md font-medium ${assignSense === 'min' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
                   >
                     Min Cost
                   </button>
                   <button
                     type="button"
                     onClick={() => setAssignSense('max')}
-                    className={`px-2.5 py-1 rounded-md font-medium ${assignSense === 'max' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
+                    className={`px-2.5 py-1.5 sm:py-1 rounded-md font-medium ${assignSense === 'max' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
                   >
                     Max Profit
                   </button>
@@ -598,7 +594,7 @@ export function TransportationStudio({
                 <button
                   type="button"
                   onClick={addAgent}
-                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg"
+                  className="flex items-center gap-1 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Agent Row
@@ -606,7 +602,7 @@ export function TransportationStudio({
                 <button
                   type="button"
                   onClick={addTask}
-                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg"
+                  className="flex items-center gap-1 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Task Col
@@ -615,7 +611,7 @@ export function TransportationStudio({
                   type="button"
                   disabled={assignLoading}
                   onClick={solveAssignment}
-                  className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+                  className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg whitespace-nowrap"
                 >
                   <Play className="w-3.5 h-3.5" />
                   {assignLoading ? t.actions.solving : t.transport.solveAssign}
@@ -633,7 +629,7 @@ export function TransportationStudio({
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                    <th className="py-2 px-3">Agent \ Task</th>
+                    <th className="py-2 px-3 sticky left-0 bg-slate-50 z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">Agent \ Task</th>
                     {tasks.map((t, j) => (
                       <th key={j} className="py-2 px-2">
                         <input
@@ -649,12 +645,12 @@ export function TransportationStudio({
                 <tbody className="divide-y divide-slate-100">
                   {agents.map((a, i) => (
                     <tr key={i}>
-                      <td className="py-2 px-3">
+                      <td className="py-2 px-3 sticky left-0 bg-white z-10 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
                         <input
                           type="text"
                           value={a}
                           onChange={(e) => setAgents((p) => p.map((x, idx) => (idx === i ? e.target.value : x)))}
-                          className="w-28 px-2 py-1 font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded"
+                          className="w-24 sm:w-28 px-2 py-1 font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded"
                         />
                       </td>
                       {tasks.map((_, j) => {

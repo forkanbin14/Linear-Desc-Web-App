@@ -41,6 +41,7 @@ export function OrbitalThreeDots({
 
   return (
     <motion.div
+      initial={{ rotate: 0 }}
       animate={{ rotate: [0, 360] }}
       transition={{
         duration,
@@ -60,6 +61,7 @@ export function OrbitalThreeDots({
           <motion.span
             key={dot.id}
             aria-hidden="true"
+            initial={{ x: restX, y: restY, scale: 1 }}
             animate={{
               x: [restX, peakX, restX],
               y: [restY, peakY, restY],
@@ -114,6 +116,7 @@ export function SingleDotOrbit({
         className={`absolute rounded-full border ${trackBorder} pointer-events-none`}
       />
       <motion.div
+        initial={{ rotate: 0 }}
         animate={{ rotate: [0, 360] }}
         transition={{
           duration,

@@ -67,13 +67,11 @@ export function RadialWheelNav({
   const [hoveredTab, setHoveredTab] = useState<SidebarNavTab | null>(null);
   const [spinSteps, setSpinSteps] = useState(0);
   const [showProjectsTray, setShowProjectsTray] = useState(false);
-  const [isMobileViewport, setIsMobileViewport] = useState(false);
-  const [isCompactViewport, setIsCompactViewport] = useState(false);
+  const [viewportSize, setViewportSize] = useState({ width: 1024, height: 800 });
 
   useEffect(() => {
     const updateSize = () => {
-      setIsMobileViewport(window.innerWidth < 640);
-      setIsCompactViewport(window.innerWidth < 400 || window.innerHeight < 700);
+      setViewportSize({ width: window.innerWidth, height: window.innerHeight });
     };
     updateSize();
     window.addEventListener('resize', updateSize);
@@ -139,8 +137,13 @@ export function RadialWheelNav({
   );
   const focusedItem = navItems[focusedIdx];
 
-  const orbitRadius = isCompactViewport ? 94 : isMobileViewport ? 108 : 154;
-  const wheelBoxSize = isCompactViewport ? 276 : isMobileViewport ? 314 : 436;
+  const isCompactWheel = viewportSize.width < 400;
+  const isMediumWheel = !isCompactWheel && (viewportSize.width < 640 || viewportSize.height < 680);
+  const wheelBoxSize = isCompactWheel ? 304 : isMediumWheel ? 352 : 420;
+  const orbitRadius = Math.round(wheelBoxSize * (142 / 420));
+  const orbSize = isCompactWheel ? 40 : isMediumWheel ? 46 : 52;
+  const hubSize = isCompactWheel ? 92 : isMediumWheel ? 104 : 122;
+  const closeBtnOffset = isCompactWheel ? 12 : isMediumWheel ? 20 : 28;
 
   const handleSpinBy = (delta: number) => {
     setSpinSteps((prev) => prev + delta);
@@ -158,7 +161,7 @@ export function RadialWheelNav({
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-start sm:justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-start sm:justify-center p-3 pt-4 sm:p-6 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label={lang === 'bn' ? 'সার্কুলার হুইল নেভিগেশন মেনু' : 'Circular Wheel Navigation Menu'}
@@ -174,26 +177,6 @@ export function RadialWheelNav({
             className="fixed inset-0 bg-slate-950/65 sm:backdrop-blur-sm"
           />
 
-          {/* Top Floating Close Button */}
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.1 }}
-            className="relative z-10 w-full max-w-lg flex items-center justify-end mb-1.5 sm:mb-3 px-1 shrink-0"
-          >
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label={lang === 'bn' ? 'মেনু বন্ধ করুন' : 'Close menu'}
-                className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center transition-colors active:scale-95 touch-manipulation"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </motion.div>
-
           {/* CapCut / Filmora Style Rotary Circle Wheel */}
           <motion.div
             key="radial-wheel-stage"
@@ -205,8 +188,19 @@ export function RadialWheelNav({
             style={{ width: wheelBoxSize, height: wheelBoxSize }}
             className="relative z-10 flex items-center justify-center select-none shrink-0 will-change-transform"
           >
+            {/* Close Button anchored close to the wheel */}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={lang === 'bn' ? 'মেনু বন্ধ করুন' : 'Close menu'}
+              style={{ top: closeBtnOffset, right: closeBtnOffset }}
+              className="group absolute z-40 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center shadow-lg transition-colors active:scale-95 touch-manipulation"
+            >
+              <X className="w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
+            </button>
+
             {/* Outer Glossy Ring Frame */}
-            <div className="absolute inset-4 sm:inset-5 rounded-full bg-slate-900/95 border border-white/15 shadow-2xl shadow-teal-950/50" />
+            <div className="absolute inset-1.5 sm:inset-2 rounded-full bg-slate-900/95 border border-white/15 shadow-2xl shadow-teal-950/50" />
 
             {/* SVG Precision Dial Rings and Tick Marks */}
             <svg
@@ -216,17 +210,17 @@ export function RadialWheelNav({
             >
 
               {/* Concentric studio dial tracks */}
-              <circle cx="210" cy="210" r="190" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+              <circle cx="210" cy="210" r="196" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
               <circle
                 cx="210"
                 cy="210"
-                r="148"
+                r="142"
                 fill="none"
                 stroke="rgba(45,212,191,0.22)"
                 strokeWidth="1.25"
                 strokeDasharray="4 6"
               />
-              <circle cx="210" cy="210" r="88" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="1.25" />
+              <circle cx="210" cy="210" r="76" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="1.25" />
 
               {/* 60 Precision Perimeter Ticks */}
               {Array.from({ length: 60 }).map((_, idx) => {
@@ -268,11 +262,12 @@ export function RadialWheelNav({
                   animate={{ x, y, scale: 1, opacity: 1 }}
                   exit={{ x: 0, y: 0, scale: 0.55, opacity: 0 }}
                   transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute z-20 flex flex-col items-center"
+                  style={{ width: orbSize, height: orbSize }}
+                  className="absolute z-20 flex items-center justify-center"
                 >
                   <motion.button
                     type="button"
-                    whileHover={{ scale: 1.1 }}
+                    whileHover={{ scale: 1.08 }}
                     whileTap={{ scale: 0.94 }}
                     transition={{ duration: 0.1 }}
                     onMouseEnter={() => setHoveredTab(item.id)}
@@ -282,10 +277,11 @@ export function RadialWheelNav({
                       onClose();
                     }}
                     aria-label={item.label}
-                    className={`group relative flex flex-col items-center focus:outline-none`}
+                    style={{ width: orbSize, height: orbSize }}
+                    className="group relative flex items-center justify-center focus:outline-none"
                   >
                     <span
-                      className={`w-11 h-11 sm:w-14 sm:h-14 rounded-full flex items-center justify-center border-2 transition-all duration-100 shadow-lg ${
+                      className={`w-full h-full rounded-full flex items-center justify-center border-2 transition-all duration-100 shadow-lg ${
                         isSelected
                           ? 'bg-teal-500 border-white text-slate-950 shadow-teal-500/40 ring-4 ring-teal-400/30'
                           : isFocused
@@ -293,11 +289,11 @@ export function RadialWheelNav({
                           : 'bg-slate-900/95 border-slate-600/80 text-slate-200 hover:border-teal-400/80 hover:text-white'
                       }`}
                     >
-                      <Icon className="w-4.5 h-4.5 sm:w-5.5 sm:h-5.5" />
+                      <Icon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
                     </span>
 
                     <span
-                      className={`mt-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold whitespace-nowrap shadow-md transition-colors ${
+                      className={`absolute top-full mt-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10.5px] font-semibold whitespace-nowrap shadow-md transition-colors pointer-events-none ${
                         isSelected
                           ? 'bg-teal-400 text-slate-950'
                           : isFocused
@@ -322,7 +318,8 @@ export function RadialWheelNav({
                 onSelectTab(focusedItem.id);
                 onClose();
               }}
-              className="relative z-30 w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950 border-2 border-teal-400/60 shadow-2xl shadow-black/60 flex flex-col items-center justify-center text-center px-2 group focus-visible:outline-2 focus-visible:outline-teal-400"
+              style={{ width: hubSize, height: hubSize }}
+              className="relative z-30 rounded-full bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950 border-2 border-teal-400/60 shadow-2xl shadow-black/60 flex flex-col items-center justify-center text-center px-2 group focus-visible:outline-2 focus-visible:outline-teal-400"
             >
               <motion.span
                 key={focusedItem.id}
@@ -333,9 +330,9 @@ export function RadialWheelNav({
               >
                 {(() => {
                   const FocusedIcon = focusedItem.icon;
-                  return <FocusedIcon className="w-4.5 h-4.5 sm:w-6 sm:h-6 text-teal-300" />;
+                  return <FocusedIcon className="w-4.5 h-4.5 sm:w-5.5 sm:h-5.5 text-teal-300" />;
                 })()}
-                <span className="text-[10px] sm:text-xs font-bold text-white leading-tight line-clamp-2">
+                <span className="text-[10px] sm:text-[11px] font-bold text-white leading-tight line-clamp-2">
                   {focusedItem.label}
                 </span>
                 <span className="text-[9px] sm:text-[10px] font-mono text-teal-300/90 tabular-nums">

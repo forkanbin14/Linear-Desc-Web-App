@@ -189,12 +189,12 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
   return (
     <div className="space-y-5">
       {/* LaTeX Mathematical Formulation Card (Capability #7) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-3">
         <div className="flex items-center gap-2">
           <Sigma className="w-4 h-4 text-teal-700" />
           <h3 className="text-sm font-semibold text-slate-900">LaTeX Mathematical Formulation</h3>
         </div>
-        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-2.5 overflow-x-auto text-sm text-slate-900">
+        <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 sm:p-4 space-y-2.5 overflow-x-auto text-sm text-slate-900">
           <div>
             <LatexBlock math={latex.objectiveLatex} />
           </div>
@@ -221,7 +221,7 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
 
       {/* Interactive 2D Corner Point Graph & Table (LP-02 .. LP-07) */}
       {spec.variables.length >= 2 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-slate-900">
@@ -231,7 +231,7 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
                 Inspect boundary lines, axis intercepts, bounded/unbounded feasible polygon, and evaluated corner vertices V1..Vk.
               </p>
             </div>
-            <div className="flex items-center gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs">
               {cornerAnalysis && (
                 <span className="font-mono font-semibold text-slate-800">
                   Region: {cornerAnalysis.regionStatus.toUpperCase()}
@@ -242,7 +242,7 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
                 <select
                   value={safeX}
                   onChange={(e) => setVarX(e.target.value)}
-                  className="px-2 py-1 font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900"
+                  className="px-2 py-1.5 sm:py-1 font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900"
                 >
                   {validVars.map((v) => (
                     <option key={v} value={v}>{v}</option>
@@ -254,7 +254,7 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
                 <select
                   value={safeY}
                   onChange={(e) => setVarY(e.target.value)}
-                  className="px-2 py-1 font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900"
+                  className="px-2 py-1.5 sm:py-1 font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900"
                 >
                   {validVars.map((v) => (
                     <option key={v} value={v}>{v}</option>
@@ -275,10 +275,10 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
           )}
 
           {cornerAnalysis && geometry && safeX !== safeY && (
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
               {/* Graph Canvas */}
-              <div className="xl:col-span-7 border border-slate-200 rounded-lg bg-slate-50/40 p-2">
-                <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-80">
+              <div className="xl:col-span-7 border border-slate-200 rounded-lg bg-slate-50/40 p-1.5 sm:p-2 overflow-hidden">
+                <svg viewBox={`0 0 ${W} ${H}`} className="w-full aspect-[600/330] max-h-[330px]">
                   <defs>
                     <clipPath id="corner-plot-clip">
                       <rect x={padL} y={padT} width={W - padL - padR} height={H - padT - padB} />

@@ -116,7 +116,7 @@ export default function App() {
 
   useEffect(() => {
     const handleScroll = () => {
-      const winY = window.scrollY || document.documentElement.scrollTop || 0;
+      const winY = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
       const mainY = mainRef.current?.scrollTop ?? 0;
       const y = Math.max(winY, mainY);
       setIsScrolled((prev) => {
@@ -1245,7 +1245,7 @@ export default function App() {
       </AnimatePresence>
 
       {/* Main Workspace + CapCut / Filmora Style Circle Wheel Navigation */}
-      <div className="flex-1 flex min-h-0 relative">
+      <div className="flex-1 flex flex-col relative">
         <RadialWheelNav
           open={leftNavOpen}
           projects={projects}
@@ -1281,7 +1281,7 @@ export default function App() {
         />
 
         {/* Primary Viewport */}
-        <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto overscroll-contain">
+        <main ref={mainRef} className="flex-1 min-w-0">
           <div className="max-w-[1220px] mx-auto px-3 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-5 sm:pb-24 lg:p-6 lg:pb-10 space-y-3.5 sm:space-y-5">
             {/* Mobile-First Touch Navigation Strip + Quick Utility Bar */}
             <div className="md:hidden space-y-2">

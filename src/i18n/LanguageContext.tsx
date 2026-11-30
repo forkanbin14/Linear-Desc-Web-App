@@ -94,6 +94,7 @@ const DICTIONARY = {
       explainBtn: 'Explain Why Optimal',
       explainingBtn: 'Analyzing Shadow Prices...',
       viewOverview: 'Results & Visual Charts',
+      viewMetrics: 'KPI · KPG · KP · ATR · MAR',
       viewGraphical: 'Corner Points, LaTeX, Steps & LHS=RHS',
       varsTableTitle: 'Optimal Decision Variables',
       consTableTitle: 'Constraints, Slack & Shadow Prices',
@@ -124,6 +125,7 @@ const DICTIONARY = {
     compare: {
       tabWhatIf: 'What-If & Compare',
       tabBatch: 'Batch Queue & REST API',
+      tabMetrics: 'KPI · KPG · KP · ATR · MAR',
     },
     autopilot: {
       badge: 'Syston',
@@ -243,6 +245,7 @@ const DICTIONARY = {
       explainBtn: 'কেন এটি অপটিমাল ব্যাখ্যা করুন',
       explainingBtn: 'শ্যাডো প্রাইস বিশ্লেষণ চলছে...',
       viewOverview: 'ফলাফল ও ভিজ্যুয়াল চার্ট',
+      viewMetrics: 'KPI · KPG · KP · ATR · MAR',
       viewGraphical: 'কর্নার পয়েন্ট, LaTeX, ধাপ ও LHS=RHS যাচাই',
       varsTableTitle: 'অপটিমাল ডিসিশন ভেরিয়েবলসমূহ',
       consTableTitle: 'কনস্ট্রেইন্ট, স্ল্যাক ও শ্যাডো প্রাইস',
@@ -273,6 +276,7 @@ const DICTIONARY = {
     compare: {
       tabWhatIf: 'What-If ও তুলনা',
       tabBatch: 'ব্যাচ কিউ ও REST API',
+      tabMetrics: 'KPI · KPG · KP · ATR · MAR',
     },
     autopilot: {
       badge: 'Syston',

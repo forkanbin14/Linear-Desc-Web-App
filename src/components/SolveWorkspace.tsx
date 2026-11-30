@@ -1,16 +1,24 @@
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, FileText, Layers, Play, Share2, SlidersHorizontal, Sparkles, XCircle } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import type { ModelSpec, SolveRun, SolverParams } from '../shared/types.ts';
 import { downloadTextFile, fmtBound, fmtDate, fmtNum } from '../utils/format.ts';
 import { exportSolveResultPdf } from '../utils/pdfExport.ts';
+import {
+  computePerformanceMetrics,
+  deriveDefaultMetricInputs,
+} from '../utils/performanceMetrics.ts';
 import { GraphicalCornerView } from './GraphicalCornerView.tsx';
 import {
   AllocationAndContributionChart,
   ConstraintUtilizationChart,
   FeasibleRegion2DChart,
 } from './OptimizationCharts.tsx';
+import {
+  PerformanceMetricsPanel,
+  type MetricFocusTab,
+} from './PerformanceMetricsPanel.tsx';
 import { AiTextSkeleton, SolveWorkspaceSkeleton } from './SkeletonLoaders.tsx';
 
 interface SolveWorkspaceProps {
@@ -46,7 +54,8 @@ export function SolveWorkspace({
   const [explainLang, setExplainLang] = useState<'en' | 'bn'>(lang);
   const [explaining, setExplaining] = useState(false);
   const [explainError, setExplainError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'overview' | 'graphical'>('overview');
+  const [viewMode, setViewMode] = useState<'overview' | 'metrics' | 'graphical'>('overview');
+  const [metricFocus, setMetricFocus] = useState<MetricFocusTab>('all');
 
   const activeCurrency = spec.currency ?? currency;
   const activeSymbol = activeCurrency === 'USD' ? '$' : '৳';
@@ -91,6 +100,17 @@ export function SolveWorkspace({
     : 1;
 
   const bindingCount = result ? result.constraintDetails.filter((c) => c.binding).length : 0;
+
+  const quickMetrics = useMemo(() => {
+    if (!result || result.objective === null) return null;
+    const defaults = deriveDefaultMetricInputs(spec, result, runs);
+    return computePerformanceMetrics(spec, result, runs, defaults);
+  }, [spec, result, runs]);
+
+  const openMetricStudio = (focus: MetricFocusTab) => {
+    setMetricFocus(focus);
+    setViewMode('metrics');
+  };
 
   return (
     <div className="space-y-5">
@@ -319,6 +339,71 @@ export function SolveWorkspace({
             </motion.div>
           </div>
 
+          {/* Interactive 5-Metric Executive Strip: KPI · KPG · KP · ATR · MAR */}
+          {quickMetrics && (
+            <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
+                {[
+                  {
+                    id: 'kpi' as const,
+                    code: 'KPI',
+                    sub: lang === 'bn' ? 'কর্মক্ষমতা' : 'Index',
+                    value: `${quickMetrics.kpi.indexScorePct}%`,
+                    note: `${Math.round(quickMetrics.kpi.avgUtilizationPct)}% util`,
+                  },
+                  {
+                    id: 'kpg' as const,
+                    code: 'KPG',
+                    sub: lang === 'bn' ? 'লক্ষ্যমাত্রা' : 'Goal',
+                    value: `${quickMetrics.kpg.attainmentPct.toFixed(1)}%`,
+                    note: `${quickMetrics.kpg.gapDelta >= 0 ? '+' : ''}${activeSymbol}${fmtNum(quickMetrics.kpg.gapDelta, 1)}`,
+                  },
+                  {
+                    id: 'kp' as const,
+                    code: 'KP',
+                    sub: lang === 'bn' ? 'স্থিতিশীলতা' : 'Stability',
+                    value: `${quickMetrics.kp.stabilityScorePct}%`,
+                    note: quickMetrics.kp.topVariable?.name ?? `${quickMetrics.kp.totalDriversCount} params`,
+                  },
+                  {
+                    id: 'atr' as const,
+                    code: 'ATR',
+                    sub: lang === 'bn' ? 'টার্নওভার' : 'Turnover',
+                    value: `${quickMetrics.atr.assetTurnoverRatio.toFixed(2)}x`,
+                    note: `TR ${activeSymbol}${fmtNum(quickMetrics.atr.averageTrueRange, 1)}`,
+                  },
+                  {
+                    id: 'mar' as const,
+                    code: 'MAR',
+                    sub: lang === 'bn' ? 'রিটার্ন/ঝুঁকি' : 'Ratio',
+                    value: `${quickMetrics.mar.marRatio.toFixed(2)}x`,
+                    note: `${quickMetrics.mar.realizedReturnPct.toFixed(1)}% vs ${quickMetrics.mar.marHurdlePct.toFixed(1)}%`,
+                  },
+                ].map((item, idx) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => openMetricStudio(item.id)}
+                    className={`text-left px-3 py-2 rounded-lg border border-slate-200/80 bg-slate-50/70 hover:bg-teal-50/60 hover:border-teal-300 transition-colors ${
+                      idx === 4 ? 'col-span-2 sm:col-span-1' : ''
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <span className="font-bold text-slate-800">{item.code}</span>
+                      <span className="truncate ml-1">{item.sub}</span>
+                    </div>
+                    <div className="mt-0.5 font-mono tabular-nums text-sm sm:text-base font-semibold text-teal-800 truncate">
+                      {item.value}
+                    </div>
+                    <div className="text-[10.5px] font-mono tabular-nums text-slate-500 truncate">
+                      {item.note}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Multiple Optimal Solutions Alert Banner (Capability #5) */}
           {result.multipleOptimal?.detected && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
@@ -485,7 +570,7 @@ export function SolveWorkspace({
             </div>
           )}
 
-          {/* Workspace View Mode Switch: Executive Charts vs Corner Point / Steps / LHS=RHS */}
+          {/* Workspace View Mode Switch: Executive Charts vs KPI/KPG/KP/ATR/MAR vs Corner Point / Steps / LHS=RHS */}
           <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-lg w-full sm:w-fit overflow-x-auto no-scrollbar text-xs">
             <button
               type="button"
@@ -502,6 +587,22 @@ export function SolveWorkspace({
                 />
               )}
               <span className="relative z-10">{t.solve.viewOverview}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openMetricStudio('all')}
+              className={`relative flex-1 sm:flex-initial px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors duration-100 ${
+                viewMode === 'metrics' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {viewMode === 'metrics' && (
+                <motion.span
+                  layoutId="solve-viewmode-pill"
+                  transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
+                  className="absolute inset-0 bg-slate-900 rounded-md"
+                />
+              )}
+              <span className="relative z-10">{t.solve.viewMetrics}</span>
             </button>
             <button
               type="button"
@@ -523,6 +624,13 @@ export function SolveWorkspace({
 
           {viewMode === 'graphical' ? (
             <GraphicalCornerView spec={spec} result={result} />
+          ) : viewMode === 'metrics' ? (
+            <PerformanceMetricsPanel
+              spec={spec}
+              activeRun={activeRun}
+              runs={runs}
+              initialFocus={metricFocus}
+            />
           ) : (
             <>
               {/* Visual Analytics & Feasible Region Graphs */}

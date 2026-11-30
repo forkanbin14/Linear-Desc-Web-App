@@ -10,6 +10,7 @@ import { BatchAndApiPanel } from './components/BatchAndApiPanel.tsx';
 import { CreateProjectStudio } from './components/CreateProjectStudio.tsx';
 import { IconicPreloader, OrbitalThreeDots } from './components/IconicPreloader.tsx';
 import { ModelBuilder } from './components/ModelBuilder.tsx';
+import { PerformanceMetricsPanel } from './components/PerformanceMetricsPanel.tsx';
 import { RadialWheelNav } from './components/RadialWheelNav.tsx';
 import { ScenarioCompare } from './components/ScenarioCompare.tsx';
 import { SensitivityAndIis } from './components/SensitivityAndIis.tsx';
@@ -37,7 +38,7 @@ import type {
 import { fmtDate } from './utils/format.ts';
 
 type NavTab = 'builder' | 'solve' | 'sensitivity' | 'transport' | 'compare';
-type CompareSubTab = 'whatif' | 'batch';
+type CompareSubTab = 'whatif' | 'batch' | 'metrics';
 
 const DEFAULT_PARAMS: SolverParams = {
   solverId: 'highs-wasm',
@@ -252,7 +253,8 @@ export default function App() {
     null;
 
   const isStandaloneToolActive =
-    activeTab === 'transport' || (activeTab === 'compare' && compareSubTab === 'batch');
+    activeTab === 'transport' ||
+    (activeTab === 'compare' && (compareSubTab === 'batch' || compareSubTab === 'metrics'));
 
   const showCreateStudio =
     projectsLoaded && (creatingProject || (projects.length === 0 && activeTab === 'builder'));
@@ -1512,7 +1514,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => setCompareSubTab('whatif')}
-                                className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap transition-colors ${
+                                className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
                                   compareSubTab === 'whatif' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
                                 }`}
                               >
@@ -1527,8 +1529,24 @@ export default function App() {
                               </button>
                               <button
                                 type="button"
+                                onClick={() => setCompareSubTab('metrics')}
+                                className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
+                                  compareSubTab === 'metrics' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                              >
+                                {compareSubTab === 'metrics' && (
+                                  <motion.span
+                                    layoutId="compare-subtab-pill"
+                                    transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
+                                    className="absolute inset-0 bg-slate-900 rounded-md"
+                                  />
+                                )}
+                                <span className="relative z-10">{t.compare.tabMetrics}</span>
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => setCompareSubTab('batch')}
-                                className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap transition-colors ${
+                                className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
                                   compareSubTab === 'batch' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
                                 }`}
                               >
@@ -1557,6 +1575,13 @@ export default function App() {
                                   'What-If ও তুলনামূলক বিশ্লেষণ চালাতে প্রথমে একটি প্রজেক্ট তৈরি করুন',
                                 )
                               )
+                            )}
+                            {compareSubTab === 'metrics' && (
+                              <PerformanceMetricsPanel
+                                spec={draftSpec}
+                                activeRun={activeRun}
+                                runs={projectDetail?.runs ?? []}
+                              />
                             )}
                             {compareSubTab === 'batch' && (
                               <BatchAndApiPanel externalBatch={externalBatch} />

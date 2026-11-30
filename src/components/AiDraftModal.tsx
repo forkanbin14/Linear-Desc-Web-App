@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
+import { authFetch } from '../context/AuthContext.tsx';
 import type { ModelSpec, ValidationReport } from '../shared/types.ts';
 import { AiTextSkeleton } from './SkeletonLoaders.tsx';
 
@@ -42,7 +43,7 @@ export function AiDraftModal({
     setError(null);
     setDraft(null);
     try {
-      const res = await fetch('/api/ai/nl-to-model', {
+      const res = await authFetch('/api/ai/nl-to-model', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt }),

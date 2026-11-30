@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
+import { authFetch } from '../context/AuthContext.tsx';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import type {
   AiAutomationResponse,
@@ -580,7 +581,7 @@ export function AiAutopilotConsole({
       const controller = new AbortController();
       buildAbortRef.current = controller;
 
-      const res = await fetch('/api/ai/project-analyze-build', {
+      const res = await authFetch('/api/ai/project-analyze-build', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
@@ -854,7 +855,7 @@ export function AiAutopilotConsole({
             reader.readAsDataURL(blob);
           });
 
-          const res = await fetch('/api/ai/transcribe-audio', {
+          const res = await authFetch('/api/ai/transcribe-audio', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

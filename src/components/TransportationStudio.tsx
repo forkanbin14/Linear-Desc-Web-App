@@ -1,6 +1,7 @@
 import { Play, Plus, Trash2, Truck, Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { authFetch } from '../context/AuthContext.tsx';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import type {
   AssignmentInput,
@@ -127,7 +128,7 @@ export function TransportationStudio({
     setTransLoading(true);
     setTransError(null);
     try {
-      const res = await fetch('/api/transportation/solve', {
+      const res = await authFetch('/api/transportation/solve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sources, destinations, supply, demand, costs }),
@@ -156,7 +157,7 @@ export function TransportationStudio({
     setAssignLoading(true);
     setAssignError(null);
     try {
-      const res = await fetch('/api/assignment/solve', {
+      const res = await authFetch('/api/assignment/solve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ agents, tasks, matrix: assignMatrix, sense: assignSense }),

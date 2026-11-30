@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import type {
   AuditLogEntry,
+  AuthUser,
   ModelSpec,
   ModelVersion,
   NormalizedSolveResult,
@@ -15,6 +16,37 @@ import type {
 } from '../src/shared/types.ts';
 import { validateModelSpec } from '../src/shared/validator.ts';
 
+export interface StoredUser {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  emailVerified: boolean;
+  createdAt: string;
+  lastLoginAt: string;
+}
+
+export interface StoredOtpChallenge {
+  id: string;
+  email: string;
+  purpose: 'signup' | 'signin';
+  otpHash: string;
+  pendingName?: string;
+  pendingPasswordHash?: string;
+  attempts: number;
+  maxAttempts: number;
+  expiresAt: string;
+  lastSentAt: string;
+}
+
+export interface StoredSession {
+  id: string;
+  tokenHash: string;
+  userId: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
 interface StoreState {
   projects: Record<
     string,
@@ -23,6 +55,7 @@ interface StoreState {
       name: string;
       domain: string;
       description: string;
+      ownerUserId?: string;
       createdAt: string;
       updatedAt: string;
       versionIds: string[];
@@ -32,6 +65,9 @@ interface StoreState {
   versions: Record<string, ModelVersion>;
   runs: Record<string, SolveRun>;
   auditLog: AuditLogEntry[];
+  users: Record<string, StoredUser>;
+  otpChallenges: Record<string, StoredOtpChallenge>;
+  sessions: Record<string, StoredSession>;
 }
 
 const DATA_DIR = process.env.DATA_DIR
@@ -63,6 +99,9 @@ class PlatformStore {
     versions: {},
     runs: {},
     auditLog: [],
+    users: {},
+    otpChallenges: {},
+    sessions: {},
   };
   private initialized = false;
 
@@ -74,7 +113,16 @@ class PlatformStore {
     if (fs.existsSync(STORE_FILE)) {
       try {
         const raw = fs.readFileSync(STORE_FILE, 'utf8');
-        this.state = JSON.parse(raw) as StoreState;
+        const parsed = JSON.parse(raw) as Partial<StoreState>;
+        this.state = {
+          projects: parsed.projects ?? {},
+          versions: parsed.versions ?? {},
+          runs: parsed.runs ?? {},
+          auditLog: parsed.auditLog ?? [],
+          users: parsed.users ?? {},
+          otpChallenges: parsed.otpChallenges ?? {},
+          sessions: parsed.sessions ?? {},
+        };
         this.initialized = true;
         return;
       } catch {
@@ -87,6 +135,9 @@ class PlatformStore {
       versions: {},
       runs: {},
       auditLog: [],
+      users: {},
+      otpChallenges: {},
+      sessions: {},
     };
     this.initialized = true;
     this.save();
@@ -103,9 +154,137 @@ class PlatformStore {
     }
   }
 
-  deleteProject(projectId: string): boolean {
+  toPublicUser(u: StoredUser): AuthUser {
+    return {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      emailVerified: u.emailVerified,
+      createdAt: u.createdAt,
+      lastLoginAt: u.lastLoginAt,
+    };
+  }
+
+  getUserByEmail(email: string): StoredUser | null {
+    const norm = email.trim().toLowerCase();
+    return Object.values(this.state.users).find((u) => u.email === norm) ?? null;
+  }
+
+  getUserById(userId: string): StoredUser | null {
+    return this.state.users[userId] ?? null;
+  }
+
+  upsertOtpChallenge(input: Omit<StoredOtpChallenge, 'id'>): StoredOtpChallenge {
+    for (const [id, ch] of Object.entries(this.state.otpChallenges)) {
+      if (ch.email === input.email && ch.purpose === input.purpose) {
+        delete this.state.otpChallenges[id];
+      }
+    }
+    const id = makeId('otp');
+    const created: StoredOtpChallenge = { id, ...input };
+    this.state.otpChallenges[id] = created;
+    this.save();
+    return created;
+  }
+
+  getOtpChallenge(email: string, purpose: 'signup' | 'signin'): StoredOtpChallenge | null {
+    const norm = email.trim().toLowerCase();
+    return (
+      Object.values(this.state.otpChallenges).find(
+        (c) => c.email === norm && c.purpose === purpose,
+      ) ?? null
+    );
+  }
+
+  incrementOtpAttempt(id: string): StoredOtpChallenge | null {
+    const ch = this.state.otpChallenges[id];
+    if (!ch) return null;
+    ch.attempts += 1;
+    this.save();
+    return ch;
+  }
+
+  deleteOtpChallenge(id: string): void {
+    if (this.state.otpChallenges[id]) {
+      delete this.state.otpChallenges[id];
+      this.save();
+    }
+  }
+
+  createUser(input: {
+    name: string;
+    email: string;
+    passwordHash: string;
+    emailVerified?: boolean;
+  }): StoredUser {
+    const now = new Date().toISOString();
+    const id = makeId('usr');
+    const user: StoredUser = {
+      id,
+      name: input.name.trim(),
+      email: input.email.trim().toLowerCase(),
+      passwordHash: input.passwordHash,
+      emailVerified: input.emailVerified ?? true,
+      createdAt: now,
+      lastLoginAt: now,
+    };
+    this.state.users[id] = user;
+    this.save();
+    return user;
+  }
+
+  touchUserLogin(userId: string): StoredUser | null {
+    const u = this.state.users[userId];
+    if (!u) return null;
+    u.lastLoginAt = new Date().toISOString();
+    this.save();
+    return u;
+  }
+
+  allocateSessionId(): string {
+    return makeId('ses');
+  }
+
+  saveSession(session: StoredSession): void {
+    const nowMs = Date.now();
+    for (const [sid, s] of Object.entries(this.state.sessions)) {
+      if (new Date(s.expiresAt).getTime() <= nowMs) {
+        delete this.state.sessions[sid];
+      }
+    }
+    this.state.sessions[session.id] = session;
+    this.save();
+  }
+
+  getSession(sessionId: string): StoredSession | null {
+    const ses = this.state.sessions[sessionId];
+    if (!ses) return null;
+    if (new Date(ses.expiresAt).getTime() <= Date.now()) {
+      delete this.state.sessions[sessionId];
+      this.save();
+      return null;
+    }
+    return ses;
+  }
+
+  deleteSession(sessionId: string): void {
+    if (this.state.sessions[sessionId]) {
+      delete this.state.sessions[sessionId];
+      this.save();
+    }
+  }
+
+  canAccessProject(projectId: string, viewerUserId?: string | null): boolean {
     const p = this.state.projects[projectId];
     if (!p) return false;
+    if (!p.ownerUserId) return true;
+    return Boolean(viewerUserId && p.ownerUserId === viewerUserId);
+  }
+
+  deleteProject(projectId: string, viewerUserId?: string | null): boolean {
+    const p = this.state.projects[projectId];
+    if (!p) return false;
+    if (p.ownerUserId && p.ownerUserId !== viewerUserId) return false;
     for (const vid of p.versionIds) delete this.state.versions[vid];
     for (const rid of p.runIds) delete this.state.runs[rid];
     delete this.state.projects[projectId];
@@ -113,22 +292,24 @@ class PlatformStore {
     return true;
   }
 
-  listProjects(): ProjectSummary[] {
-    return Object.values(this.state.projects).map((p) => {
-      const latestVerId = p.versionIds[p.versionIds.length - 1];
-      const latestVer = this.state.versions[latestVerId];
-      return {
-        id: p.id,
-        name: p.name,
-        domain: p.domain,
-        description: p.description,
-        createdAt: p.createdAt,
-        updatedAt: p.updatedAt,
-        latestVersionNumber: latestVer?.versionNumber ?? 1,
-        latestVersionId: latestVerId,
-        totalRuns: p.runIds.length,
-      };
-    });
+  listProjects(viewerUserId?: string | null): ProjectSummary[] {
+    return Object.values(this.state.projects)
+      .filter((p) => !p.ownerUserId || (viewerUserId && p.ownerUserId === viewerUserId))
+      .map((p) => {
+        const latestVerId = p.versionIds[p.versionIds.length - 1];
+        const latestVer = this.state.versions[latestVerId];
+        return {
+          id: p.id,
+          name: p.name,
+          domain: p.domain,
+          description: p.description,
+          createdAt: p.createdAt,
+          updatedAt: p.updatedAt,
+          latestVersionNumber: latestVer?.versionNumber ?? 1,
+          latestVersionId: latestVerId,
+          totalRuns: p.runIds.length,
+        };
+      });
   }
 
   getProject(projectId: string): ProjectDetail | null {
@@ -160,6 +341,7 @@ class PlatformStore {
     actor: string;
     role: UserRole;
     actionType?: AuditLogEntry['action'];
+    ownerUserId?: string;
   }): ProjectDetail {
     const now = new Date().toISOString();
     const projectId = makeId('proj');
@@ -171,6 +353,7 @@ class PlatformStore {
       name: input.name,
       domain: input.domain || 'Custom',
       description: input.description || input.spec.description || 'Custom optimization project',
+      ownerUserId: input.ownerUserId,
       createdAt: now,
       updatedAt: now,
       versionIds: [versionId],

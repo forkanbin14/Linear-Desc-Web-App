@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
+import { authFetch } from '../context/AuthContext.tsx';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import { modelSpecToLatex, parseMathEquationsToSpec } from '../shared/equationParser.ts';
 import type {
@@ -280,7 +281,7 @@ export function CreateProjectStudio({
       const bytes = new Uint8Array(buf);
       let bin = '';
       for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
-      const res = await fetch('/api/imports/excel', {
+      const res = await authFetch('/api/imports/excel', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ base64Data: btoa(bin), filename: file.name }),
@@ -307,7 +308,7 @@ export function CreateProjectStudio({
     setErrorMsg(null);
     setAiExplanation(null);
     try {
-      const res = await fetch('/api/ai/nl-to-model', {
+      const res = await authFetch('/api/ai/nl-to-model', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: aiPrompt.trim() }),

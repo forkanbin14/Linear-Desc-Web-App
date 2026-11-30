@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Compass, GitCompare, Languages, Layers, Play, Plus, Share2, Sliders, Sparkles, Truck, X } from 'lucide-react';
+import { Activity, BookOpen, Compass, GitCompare, Languages, Layers, LogIn, LogOut, Play, Plus, Share2, Sliders, Sparkles, Truck, UserCheck, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Toaster } from '@/components/ui/sonner';
 import { AiAutopilotConsole, type AiCommandHistoryItem, type ProjectDiscoveryTrigger } from './components/AiAutopilotConsole.tsx';
 import { AiDraftModal } from './components/AiDraftModal.tsx';
+import { AuthModal } from './components/AuthModal.tsx';
 import { BatchAndApiPanel } from './components/BatchAndApiPanel.tsx';
 import { CreateProjectStudio } from './components/CreateProjectStudio.tsx';
 import { IconicPreloader, OrbitalThreeDots } from './components/IconicPreloader.tsx';
@@ -19,6 +20,7 @@ import { InitialWorkspaceSkeleton, ProjectDetailSkeleton } from './components/Sk
 import { SolveWorkspace } from './components/SolveWorkspace.tsx';
 import { TemplatesModal } from './components/TemplatesModal.tsx';
 import { TransportationStudio } from './components/TransportationStudio.tsx';
+import { useAuth } from './context/AuthContext.tsx';
 import { useLanguage } from './i18n/LanguageContext.tsx';
 import type { ModelTemplate } from './shared/templates.ts';
 import type {
@@ -52,6 +54,7 @@ const DEFAULT_PARAMS: SolverParams = {
 
 export default function App() {
   const { lang, setLang, toggleLang, currency, toggleCurrency, t } = useLanguage();
+  const { user, openAuthModal, logout, authFetch } = useAuth();
   const [booting, setBooting] = useState(true);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
@@ -174,7 +177,7 @@ export default function App() {
 
   const loadProjects = useCallback(async (preferredId?: string) => {
     try {
-      const res = await fetch('/api/projects');
+      const res = await authFetch('/api/projects');
       const data = await res.json();
       const list = (data.projects || []) as ProjectSummary[];
       setProjects(list);
@@ -194,13 +197,13 @@ export default function App() {
     } finally {
       setProjectsLoaded(true);
     }
-  }, []);
+  }, [authFetch]);
 
   const loadProjectDetail = useCallback(async (projectId: string) => {
     setLoadingProject(true);
     setErrorBanner(null);
     try {
-      const res = await fetch(`/api/projects/${projectId}`);
+      const res = await authFetch(`/api/projects/${projectId}`);
       if (!res.ok) throw new Error('Failed to load project');
       const data = await res.json();
       const detail = data.project as ProjectDetail;
@@ -219,7 +222,7 @@ export default function App() {
     } finally {
       setLoadingProject(false);
     }
-  }, []);
+  }, [authFetch]);
 
   useEffect(() => {
     let active = true;
@@ -234,6 +237,12 @@ export default function App() {
       active = false;
     };
   }, [loadProjects]);
+
+  useEffect(() => {
+    if (projectsLoaded) {
+      void loadProjects();
+    }
+  }, [user?.id, projectsLoaded, loadProjects]);
 
   useEffect(() => {
     if (selectedProjectId) {
@@ -304,13 +313,13 @@ export default function App() {
     setCommitting(true);
     setErrorBanner(null);
     try {
-      const res = await fetch(`/api/projects/${projectDetail.id}/models`, {
+      const res = await authFetch(`/api/projects/${projectDetail.id}/models`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           spec: specToCommit,
           commitMessage,
-          actor: 'workspace@a2z.corp',
+          actor: user?.email ?? 'workspace@a2z.corp',
           role: 'modeler',
           actionType,
         }),
@@ -337,12 +346,12 @@ export default function App() {
     setErrorBanner(null);
     setActiveTab('solve');
     try {
-      const res = await fetch(`/api/models/${activeVersion.id}/solve`, {
+      const res = await authFetch(`/api/models/${activeVersion.id}/solve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           params: solverParams,
-          actor: 'workspace@a2z.corp',
+          actor: user?.email ?? 'workspace@a2z.corp',
           role: 'modeler',
         }),
       });
@@ -366,13 +375,13 @@ export default function App() {
     if (!projectDetail) return;
     setCommitting(true);
     try {
-      const res = await fetch(`/api/projects/${projectDetail.id}/models`, {
+      const res = await authFetch(`/api/projects/${projectDetail.id}/models`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           spec: nextSpec,
           commitMessage: commitMsg,
-          actor: 'workspace@a2z.corp',
+          actor: user?.email ?? 'workspace@a2z.corp',
           role: 'modeler',
           actionType,
         }),
@@ -382,12 +391,12 @@ export default function App() {
       const newVerId = verData.version.id as string;
 
       setSolving(true);
-      const solveRes = await fetch(`/api/models/${newVerId}/solve`, {
+      const solveRes = await authFetch(`/api/models/${newVerId}/solve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           params: solverParams,
-          actor: 'workspace@a2z.corp',
+          actor: user?.email ?? 'workspace@a2z.corp',
           role: 'modeler',
         }),
       });
@@ -412,7 +421,7 @@ export default function App() {
     actionType: 'MODEL_CREATED' | 'EXCEL_IMPORTED' | 'AI_SPEC_CONFIRMED' = 'MODEL_CREATED',
     autoSolve = false,
   ) => {
-    const res = await fetch('/api/projects', {
+    const res = await authFetch('/api/projects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -420,7 +429,7 @@ export default function App() {
         domain,
         description,
         spec,
-        actor: 'workspace@a2z.corp',
+        actor: user?.email ?? 'workspace@a2z.corp',
         role: 'modeler',
         actionType,
         autoSolve,
@@ -439,7 +448,7 @@ export default function App() {
 
   const handleDeleteProject = async (projectId: string) => {
     try {
-      const res = await fetch(`/api/projects/${projectId}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/projects/${projectId}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete project');
       await loadProjects();
     } catch (err) {
@@ -459,7 +468,7 @@ export default function App() {
   };
 
   const handleExplainRun = async (runId: string, lang: 'en' | 'bn'): Promise<string> => {
-    const res = await fetch('/api/ai/explain-run', {
+    const res = await authFetch('/api/ai/explain-run', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ runId, language: lang }),
@@ -473,7 +482,7 @@ export default function App() {
   };
 
   const handleDebugInfeasible = async (runId: string, langCode: 'en' | 'bn'): Promise<string> => {
-    const res = await fetch('/api/ai/debug-infeasible', {
+    const res = await authFetch('/api/ai/debug-infeasible', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ runId, language: langCode }),
@@ -496,7 +505,7 @@ export default function App() {
     const id = `ai_${Date.now()}`;
     const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     try {
-      const res = await fetch('/api/ai/automate', {
+      const res = await authFetch('/api/ai/automate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
@@ -864,6 +873,37 @@ export default function App() {
                 >
                   {lang === 'en' ? 'বাংলা' : 'EN'}
                 </motion.button>
+
+                {/* Account Sign In / Profile Pill */}
+                {user ? (
+                  <div className="hidden sm:inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 bg-slate-100 border border-slate-200 rounded-lg shrink-0">
+                    <UserCheck className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                    <span className="text-xs font-semibold text-slate-800 max-w-[110px] truncate whitespace-nowrap">
+                      {user.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void logout();
+                      }}
+                      title={lang === 'bn' ? 'সাইন আউট' : 'Sign Out'}
+                      aria-label={lang === 'bn' ? 'সাইন আউট' : 'Sign Out'}
+                      className="p-1 rounded-md text-slate-500 hover:text-red-700 hover:bg-white transition-colors"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
+                    type="button"
+                    onClick={() => openAuthModal('signin')}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-800 hover:text-slate-950 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <LogIn className="w-3.5 h-3.5 text-teal-700" />
+                    <span>{lang === 'bn' ? 'অ্যাকাউন্ট' : 'Sign In'}</span>
+                  </motion.button>
+                )}
 
                 {activeVersion && !showCreateStudio ? (
                   <button
@@ -1279,6 +1319,11 @@ export default function App() {
           onExecuteSolve={() => {
             handleExecuteSolve();
           }}
+          user={user}
+          onOpenAuth={(mode) => openAuthModal(mode)}
+          onLogout={() => {
+            void logout();
+          }}
           onClose={() => setLeftNavOpen(false)}
         />
 
@@ -1351,6 +1396,28 @@ export default function App() {
                   <BookOpen className="w-3.5 h-3.5 text-slate-500" />
                   <span>{t.actions.examples}</span>
                 </button>
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void logout();
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold bg-white border border-teal-200 rounded-xl text-teal-800 whitespace-nowrap active:scale-95 transition-transform shrink-0"
+                  >
+                    <UserCheck className="w-3.5 h-3.5 text-teal-700" />
+                    <span className="max-w-[90px] truncate">{user.name}</span>
+                    <LogOut className="w-3 h-3 text-slate-400" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('signup')}
+                    className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold bg-slate-900 border border-slate-900 rounded-xl text-white whitespace-nowrap active:scale-95 transition-transform shrink-0"
+                  >
+                    <LogIn className="w-3.5 h-3.5 text-teal-300" />
+                    <span>{lang === 'bn' ? 'সাইন আপ' : 'Sign Up'}</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1630,6 +1697,8 @@ export default function App() {
         spec={draftSpec}
         activeRun={activeRun}
       />
+
+      <AuthModal />
 
       {/* Bottom-Right Animated Framing & Waving Syton AI Chat Bubble */}
       <AiAutopilotConsole

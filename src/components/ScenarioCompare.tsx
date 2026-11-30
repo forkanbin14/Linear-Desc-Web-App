@@ -1,5 +1,6 @@
 import { ArrowRightLeft, LineChart, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { authFetch } from '../context/AuthContext.tsx';
 import type { ModelSpec, RunComparison, SolveRun, WhatIfPoint } from '../shared/types.ts';
 import { fmtDate, fmtNum } from '../utils/format.ts';
 import { ScenarioCompareBarChart } from './OptimizationCharts.tsx';
@@ -90,7 +91,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
     const loadCompare = async () => {
       setComparing(true);
       try {
-        const res = await fetch(`/api/runs/${runAId}/compare/${runBId}`);
+        const res = await authFetch(`/api/runs/${runAId}/compare/${runBId}`);
         if (res.ok) {
           const data = await res.json();
           if (!cancelled) setComparison(data.comparison);
@@ -110,7 +111,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
     setSweeping(true);
     setSweepError(null);
     try {
-      const res = await fetch(`/api/models/${versionId}/what-if`, {
+      const res = await authFetch(`/api/models/${versionId}/what-if`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetType, targetName, minVal, maxVal, steps }),

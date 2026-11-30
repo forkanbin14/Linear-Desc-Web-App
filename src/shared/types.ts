@@ -4,6 +4,15 @@ export type ObjectiveSense = 'max' | 'min';
 export type ProblemClass = 'LP' | 'MIP' | 'QP' | 'MIQP';
 export type UserRole = 'analyst' | 'modeler' | 'admin';
 
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  createdAt: string;
+  lastLoginAt: string;
+}
+
 export interface ModelVariable {
   name: string;
   lb: number | null;

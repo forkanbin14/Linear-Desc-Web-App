@@ -1,6 +1,7 @@
 import { Code, Download, Layers, Play, Terminal } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { authFetch } from '../context/AuthContext.tsx';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import type { BatchSolveItemResult } from '../shared/types.ts';
 import { downloadTextFile, fmtNum } from '../utils/format.ts';
@@ -100,7 +101,7 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
         items.push({ name: 'Single Batch Item', equations: batchText });
       }
 
-      const res = await fetch('/api/batch/solve', {
+      const res = await authFetch('/api/batch/solve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items }),
@@ -136,7 +137,7 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
     setApiBusy(true);
     try {
       const isGet = apiEndpoint === '/api/health' || apiEndpoint === '/api/projects';
-      const res = await fetch(apiEndpoint, {
+      const res = await authFetch(apiEndpoint, {
         method: isGet ? 'GET' : 'POST',
         headers: isGet ? undefined : { 'Content-Type': 'application/json' },
         body: isGet ? undefined : apiPayload,

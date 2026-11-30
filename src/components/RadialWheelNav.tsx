@@ -8,6 +8,8 @@ import {
   GitCompare,
   Languages,
   Layers,
+  LogIn,
+  LogOut,
   Play,
   Plus,
   RotateCcw,
@@ -16,12 +18,14 @@ import {
   Sparkles,
   Trash2,
   Truck,
+  UserCheck,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { useLanguage, type AppCurrency } from '../i18n/LanguageContext.tsx';
-import type { ProjectSummary } from '../shared/types.ts';
+import type { AuthUser, ProjectSummary } from '../shared/types.ts';
 import type { SidebarNavTab } from './Sidebar.tsx';
 
 interface RadialWheelNavProps {
@@ -40,6 +44,9 @@ interface RadialWheelNavProps {
   onOpenTemplates: () => void;
   onOpenShare: () => void;
   onExecuteSolve: () => void;
+  user?: AuthUser | null;
+  onOpenAuth?: (mode: 'signin' | 'signup') => void;
+  onLogout?: () => void;
   onClose: () => void;
 }
 
@@ -61,6 +68,9 @@ export function RadialWheelNav({
   onOpenTemplates,
   onOpenShare: _onOpenShare,
   onExecuteSolve,
+  user,
+  onOpenAuth,
+  onLogout,
   onClose,
 }: RadialWheelNavProps) {
   const { lang, setLang, currency, setCurrency, t } = useLanguage();
@@ -495,6 +505,63 @@ export function RadialWheelNav({
                   className={`w-3.5 h-3.5 transition-transform ${showProjectsTray ? 'rotate-180' : ''}`}
                 />
               </button>
+            )}
+
+            {/* Account Bar (Sign In / Create Account / Profile) */}
+            {onOpenAuth && (
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                {user ? (
+                  <>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-7 h-7 rounded-full bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+                        <UserCheck className="w-3.5 h-3.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-900 truncate">{user.name}</p>
+                        <p className="text-[10.5px] font-mono text-slate-500 truncate">{user.email}</p>
+                      </div>
+                    </div>
+                    {onLogout && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onLogout();
+                          onClose();
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-700 hover:text-red-700 bg-slate-100 hover:bg-red-50 transition-colors shrink-0"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>{lang === 'bn' ? 'সাইন আউট' : 'Sign Out'}</span>
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <div className="grid grid-cols-2 gap-1.5 w-full">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenAuth('signin');
+                        onClose();
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 h-8 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold transition-colors"
+                    >
+                      <LogIn className="w-3.5 h-3.5 text-teal-700" />
+                      <span>{lang === 'bn' ? 'সাইন ইন' : 'Sign In'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenAuth('signup');
+                        onClose();
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 h-8 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
+                    >
+                      <UserPlus className="w-3.5 h-3.5 text-teal-300" />
+                      <span>{lang === 'bn' ? 'নতুন অ্যাকাউন্ট' : 'Create Account'}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
 
             <AnimatePresence>

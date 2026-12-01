@@ -52,7 +52,7 @@ service cloud.firestore {
         && data.email.size() >= 3
         && data.email.size() <= 254
         && request.auth.token.email is string
-        && data.email == request.auth.token.email
+        && data.email.lower() == request.auth.token.email.lower()
         && data.emailVerified is bool
         && data.emailVerified == true
         && (!('headline' in data) || (data.headline is string && data.headline.size() <= 140))

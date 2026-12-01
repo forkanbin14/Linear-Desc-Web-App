@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -7,9 +7,8 @@ import {
 } from 'firebase/auth';
 import {
   doc,
-  getDoc,
+  runTransaction,
   serverTimestamp,
-  setDoc,
   Timestamp,
   updateDoc,
 } from 'firebase/firestore';
@@ -109,73 +108,107 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authBusy, setAuthBusy] = useState(false);
+  const inFlightSyncRef = useRef<Map<string, Promise<AuthUser>>>(new Map());
 
   const syncUserProfile = useCallback(async (fbUser: FirebaseUser): Promise<AuthUser> => {
-    const profilePath = `users/${fbUser.uid}`;
-    const userRef = doc(db, 'users', fbUser.uid);
-    const fallback = buildFallbackAuthUser(fbUser);
-
-    let snap;
-    try {
-      snap = await getDoc(userRef);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.GET, profilePath);
+    const existingPromise = inFlightSyncRef.current.get(fbUser.uid);
+    if (existingPromise) {
+      return existingPromise;
     }
 
-    if (!snap.exists()) {
-      const initialName = fallback.name;
-      const initialEmail = fallback.email;
-      const initialAvatar = fbUser.photoURL ? fbUser.photoURL.slice(0, USER_PROFILE_LIMITS.AVATAR_MAX) : '';
-      try {
-        await setDoc(userRef, {
-          uid: fbUser.uid,
-          name: initialName,
-          email: initialEmail,
-          emailVerified: true,
-          headline: '',
-          organization: '',
-          location: '',
-          bio: '',
-          avatarDataUrl: initialAvatar,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, profilePath);
+    const syncPromise = (async (): Promise<AuthUser> => {
+      const profilePath = `users/${fbUser.uid}`;
+      const userRef = doc(db, 'users', fbUser.uid);
+      const fallback = buildFallbackAuthUser(fbUser);
+
+      if (!fbUser.email || !fbUser.emailVerified) {
+        return fallback;
       }
 
-      return {
-        ...fallback,
-        avatarDataUrl: initialAvatar || undefined,
-      };
-    }
+      let opType: OperationType = OperationType.GET;
+      try {
+        return await runTransaction(db, async (tx) => {
+          const snap = await tx.get(userRef);
 
-    const data = snap.data() as Record<string, unknown>;
+          if (!snap.exists()) {
+            opType = OperationType.CREATE;
+            const initialAvatar = fbUser.photoURL
+              ? fbUser.photoURL.slice(0, USER_PROFILE_LIMITS.AVATAR_MAX)
+              : '';
+            tx.set(userRef, {
+              uid: fbUser.uid,
+              name: fallback.name,
+              email: fallback.email,
+              emailVerified: true,
+              headline: '',
+              organization: '',
+              location: '',
+              bio: '',
+              avatarDataUrl: initialAvatar,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+            return {
+              ...fallback,
+              avatarDataUrl: initialAvatar || undefined,
+            };
+          }
+
+          opType = OperationType.UPDATE;
+          const data = snap.data() as Record<string, unknown>;
+          tx.update(userRef, {
+            updatedAt: serverTimestamp(),
+          });
+
+          const storedAvatar =
+            typeof data.avatarDataUrl === 'string' && data.avatarDataUrl.length > 0
+              ? data.avatarDataUrl
+              : undefined;
+
+          return {
+            id: fbUser.uid,
+            name:
+              typeof data.name === 'string' && data.name.trim().length > 0
+                ? data.name
+                : fallback.name,
+            email:
+              typeof data.email === 'string' && data.email.length > 0
+                ? data.email
+                : fallback.email,
+            emailVerified:
+              typeof data.emailVerified === 'boolean' ? data.emailVerified : fbUser.emailVerified,
+            headline:
+              typeof data.headline === 'string' && data.headline.length > 0
+                ? data.headline
+                : undefined,
+            organization:
+              typeof data.organization === 'string' && data.organization.length > 0
+                ? data.organization
+                : undefined,
+            location:
+              typeof data.location === 'string' && data.location.length > 0
+                ? data.location
+                : undefined,
+            bio:
+              typeof data.bio === 'string' && data.bio.length > 0 ? data.bio : undefined,
+            avatarDataUrl: storedAvatar,
+            createdAt: timestampToIso(data.createdAt, fallback.createdAt),
+            lastLoginAt: new Date().toISOString(),
+          };
+        });
+      } catch (err) {
+        handleFirestoreError(err, opType, profilePath);
+      }
+    })();
+
+    inFlightSyncRef.current.set(fbUser.uid, syncPromise);
     try {
-      await updateDoc(userRef, {
-        updatedAt: serverTimestamp(),
-      });
-    } catch {
-      // Non-fatal touch failure
+      return await syncPromise;
+    } finally {
+      if (inFlightSyncRef.current.get(fbUser.uid) === syncPromise) {
+        inFlightSyncRef.current.delete(fbUser.uid);
+      }
     }
-
-    const storedAvatar = typeof data.avatarDataUrl === 'string' && data.avatarDataUrl.length > 0
-      ? data.avatarDataUrl
-      : undefined;
-
-    return {
-      id: fbUser.uid,
-      name: typeof data.name === 'string' && data.name.trim().length > 0 ? data.name : fallback.name,
-      email: typeof data.email === 'string' && data.email.length > 0 ? data.email : fallback.email,
-      emailVerified: typeof data.emailVerified === 'boolean' ? data.emailVerified : fbUser.emailVerified,
-      headline: typeof data.headline === 'string' && data.headline.length > 0 ? data.headline : undefined,
-      organization: typeof data.organization === 'string' && data.organization.length > 0 ? data.organization : undefined,
-      location: typeof data.location === 'string' && data.location.length > 0 ? data.location : undefined,
-      bio: typeof data.bio === 'string' && data.bio.length > 0 ? data.bio : undefined,
-      avatarDataUrl: storedAvatar,
-      createdAt: timestampToIso(data.createdAt, fallback.createdAt),
-      lastLoginAt: new Date().toISOString(),
-    };
   }, []);
 
   useEffect(() => {

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type {
+  AdminProjectSummary,
   AuditLogEntry,
   AuthUser,
   ModelSpec,
@@ -357,6 +358,63 @@ class PlatformStore {
           totalRuns: p.runIds.length,
         };
       });
+  }
+
+  listAllProjectsForAdmin(): AdminProjectSummary[] {
+    return Object.values(this.state.projects)
+      .map((p) => {
+        const latestVerId = p.versionIds[p.versionIds.length - 1];
+        const latestVer = this.state.versions[latestVerId];
+        return {
+          id: p.id,
+          name: p.name,
+          domain: p.domain,
+          description: p.description,
+          ownerUserId: p.ownerUserId ?? null,
+          problemClass: latestVer?.validation.problemClass,
+          createdAt: p.createdAt,
+          updatedAt: p.updatedAt,
+          latestVersionNumber: latestVer?.versionNumber ?? 1,
+          latestVersionId: latestVerId,
+          totalRuns: p.runIds.length,
+        };
+      })
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+  }
+
+  deleteProjectAsAdmin(projectId: string, adminEmail: string): boolean {
+    const p = this.state.projects[projectId];
+    if (!p) return false;
+    const projectName = p.name;
+    for (const vid of p.versionIds) delete this.state.versions[vid];
+    for (const rid of p.runIds) delete this.state.runs[rid];
+    delete this.state.projects[projectId];
+    this.state.auditLog.unshift({
+      id: makeId('aud'),
+      timestamp: new Date().toISOString(),
+      actor: adminEmail,
+      role: 'admin',
+      action: 'MODEL_VERSIONED',
+      projectId,
+      projectName,
+      details: `Admin removed project "${projectName}"`,
+    });
+    this.save();
+    return true;
+  }
+
+  getAdminStats(): {
+    totalProjects: number;
+    totalVersions: number;
+    totalRuns: number;
+    totalAuditEvents: number;
+  } {
+    return {
+      totalProjects: Object.keys(this.state.projects).length,
+      totalVersions: Object.keys(this.state.versions).length,
+      totalRuns: Object.keys(this.state.runs).length,
+      totalAuditEvents: this.state.auditLog.length,
+    };
   }
 
   getProject(projectId: string): ProjectDetail | null {

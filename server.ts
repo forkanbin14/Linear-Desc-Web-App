@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express, { type Request } from 'express';
+import express, { type Request, type Response } from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { modelSpecToLatex, parseMathEquationsToSpec } from './src/shared/equationParser.ts';
@@ -44,6 +44,19 @@ async function resolveRequestAuth(req: Request): Promise<{
   return { user };
 }
 
+async function requireAdmin(req: Request, res: Response): Promise<VerifiedFirebaseUser | null> {
+  const auth = await resolveRequestAuth(req);
+  if (!auth) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return null;
+  }
+  if (!auth.user.isAdmin) {
+    res.status(403).json({ error: 'Admin access denied.' });
+    return null;
+  }
+  return auth.user;
+}
+
 async function startServer() {
   await platformStore.init();
 
@@ -53,6 +66,33 @@ async function startServer() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, engine: 'HiGHS WASM', service: 'Systonic Linear Desc' });
+  });
+
+  app.get('/api/admin/overview', async (req, res) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+    res.json({
+      adminEmail: admin.email,
+      stats: platformStore.getAdminStats(),
+      projects: platformStore.listAllProjectsForAdmin(),
+      auditLog: platformStore.getAuditLog(120),
+    });
+  });
+
+  app.get('/api/admin/projects/:id', async (req, res) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+    const proj = platformStore.getProject(req.params.id);
+    if (!proj) return res.status(404).json({ error: 'Project not found' });
+    res.json({ project: proj });
+  });
+
+  app.delete('/api/admin/projects/:id', async (req, res) => {
+    const admin = await requireAdmin(req, res);
+    if (!admin) return;
+    const deleted = platformStore.deleteProjectAsAdmin(req.params.id, admin.email);
+    if (!deleted) return res.status(404).json({ error: 'Project not found' });
+    res.json({ deleted: true });
   });
 
   app.get('/api/templates', (_req, res) => {

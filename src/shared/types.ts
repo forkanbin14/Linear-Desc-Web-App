@@ -9,13 +9,42 @@ export interface AuthUser {
   name: string;
   email: string;
   emailVerified: boolean;
+  verifiedBadge?: boolean;
+  isAdmin?: boolean;
   headline?: string;
   organization?: string;
+  roleTitle?: string;
+  position?: string;
+  classification?: string;
+  contractType?: string;
+  skills?: string[];
+  certifications?: string[];
+  age?: number | null;
+  contact?: string;
   location?: string;
   bio?: string;
   avatarDataUrl?: string;
+  coverDataUrl?: string;
+  onboardingCompleted?: boolean;
   createdAt: string;
   lastLoginAt: string;
+}
+
+export interface AdminProjectSummary extends ProjectSummary {
+  ownerUserId: string | null;
+  problemClass?: ProblemClass;
+}
+
+export interface AdminOverviewResponse {
+  adminEmail: string;
+  stats: {
+    totalProjects: number;
+    totalVersions: number;
+    totalRuns: number;
+    totalAuditEvents: number;
+  };
+  projects: AdminProjectSummary[];
+  auditLog: AuditLogEntry[];
 }
 
 export interface ModelVariable {

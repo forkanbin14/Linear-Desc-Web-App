@@ -4,11 +4,14 @@ import {
   FolderKanban,
   LogOut,
   Pencil,
+  ShieldCheck,
   User as UserIcon,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import type { AuthUser } from '../shared/types.ts';
+import { CoverAngularV } from './CoverAngularV.tsx';
+import { VerifiedBadgeTik } from './VerifiedBadgeTik.tsx';
 
 export function getUserInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -21,6 +24,7 @@ interface UserAvatarMenuProps {
   user: AuthUser;
   projectCount: number;
   onOpenProfile: (editMode?: boolean) => void;
+  onOpenAdminPanel?: () => void;
   onLogout: () => void;
 }
 
@@ -28,6 +32,7 @@ export function UserAvatarMenu({
   user,
   projectCount,
   onOpenProfile,
+  onOpenAdminPanel,
   onLogout,
 }: UserAvatarMenuProps) {
   const { lang } = useLanguage();
@@ -138,8 +143,22 @@ export function UserAvatarMenu({
             className="absolute right-0 top-full mt-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-2xl shadow-slate-900/15 overflow-hidden z-50"
           >
             {/* Mini Cover + Header */}
-            <div className="h-12 bg-gradient-to-r from-slate-900 via-slate-800 to-teal-800" />
-            <div className="px-4 pb-3 -mt-6">
+            <div className="relative h-14 bg-gradient-to-r from-slate-900 via-slate-800 to-teal-800 overflow-hidden">
+              {user.coverDataUrl && (
+                <img
+                  src={user.coverDataUrl}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              )}
+              <CoverAngularV
+                avatarCenterClass="left-[40px]"
+                size="sm"
+                hasCustomImage={Boolean(user.coverDataUrl)}
+              />
+            </div>
+            <div className="px-4 pb-3 -mt-6 relative z-10">
               <div className="flex items-end justify-between gap-2">
                 <button
                   type="button"
@@ -153,14 +172,26 @@ export function UserAvatarMenu({
                 </button>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-1">
                   <CheckCircle2 className="w-3 h-3" />
-                  <span>{isBn ? 'ভেরিফায়েড' : 'Verified'}</span>
+                  <span>
+                    {user.isAdmin
+                      ? isBn
+                        ? 'অ্যাডমিন'
+                        : 'Admin'
+                      : isBn
+                        ? 'ভেরিফায়েড'
+                        : 'Verified'}
+                  </span>
                 </span>
               </div>
 
               <div className="mt-2 space-y-0.5">
-                <p className="text-sm font-bold text-slate-900 truncate">{user.name}</p>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <p className="text-sm font-bold text-slate-900 truncate">{user.name}</p>
+                  {user.verifiedBadge && <VerifiedBadgeTik size="sm" isBn={isBn} />}
+                </div>
                 <p className="text-[11.5px] text-slate-600 line-clamp-1">
                   {user.headline ||
+                    [user.roleTitle, user.position, user.organization].filter(Boolean).join(' · ') ||
                     (isBn
                       ? 'অপটিমাইজেশন ও ডিসিশন অ্যানালিটিক্স'
                       : 'Optimization & Decision Analytics')}
@@ -184,6 +215,22 @@ export function UserAvatarMenu({
 
             {/* Quick Menu Actions */}
             <div className="border-t border-slate-100 py-1.5 px-2 space-y-0.5 text-xs">
+              {user.isAdmin && onOpenAdminPanel && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHoverOpen(false);
+                    onOpenAdminPanel();
+                  }}
+                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-teal-800 bg-teal-50/60 hover:bg-teal-100/70 transition-colors"
+                >
+                  <span className="flex items-center gap-2 font-semibold">
+                    <ShieldCheck className="w-3.5 h-3.5 text-teal-700" />
+                    <span>{isBn ? 'অ্যাডমিন প্যানেল' : 'Admin Panel'}</span>
+                  </span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {

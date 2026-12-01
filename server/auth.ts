@@ -4,9 +4,13 @@ import type { Request } from 'express';
 import { getApp, getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getAuth, type Auth } from 'firebase-admin/auth';
 
+export const ADMIN_EMAIL = 'forkanbin14@gmail.com';
+
 export interface VerifiedFirebaseUser {
   id: string;
   email: string;
+  emailVerified: boolean;
+  isAdmin: boolean;
   name: string;
 }
 
@@ -55,14 +59,20 @@ export async function verifyFirebaseBearerToken(req: Request): Promise<VerifiedF
 
   try {
     const decoded = await adminAuth.verifyIdToken(idToken);
+    const email = typeof decoded.email === 'string' ? decoded.email : '';
+    const emailVerified = decoded.email_verified === true;
+    const isAdmin = emailVerified && email.trim().toLowerCase() === ADMIN_EMAIL;
+
     return {
       id: decoded.uid,
-      email: typeof decoded.email === 'string' ? decoded.email : '',
+      email,
+      emailVerified,
+      isAdmin,
       name:
         typeof decoded.name === 'string' && decoded.name.trim().length > 0
           ? decoded.name
-          : typeof decoded.email === 'string'
-            ? decoded.email.split('@')[0]
+          : email
+            ? email.split('@')[0]
             : 'User',
     };
   } catch {

@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Authenticated user profile linked to Google Sign-In.",
+      "description": "Authenticated user profile linked to Google Sign-In with customizable cover banner and onboarding details.",
       "type": "object",
       "properties": {
         "uid": {
@@ -39,6 +39,43 @@
           "description": "Company, team, or university.",
           "maxLength": 100
         },
+        "roleTitle": {
+          "type": "string",
+          "description": "User functional role.",
+          "maxLength": 100
+        },
+        "position": {
+          "type": "string",
+          "description": "Job title or position.",
+          "maxLength": 100
+        },
+        "classification": {
+          "type": "string",
+          "description": "Domain or professional classification.",
+          "maxLength": 80
+        },
+        "contractType": {
+          "type": "string",
+          "description": "Work or contract engagement type.",
+          "maxLength": 60
+        },
+        "skills": {
+          "type": "array",
+          "description": "Bounded list of up to 15 skills."
+        },
+        "certifications": {
+          "type": "array",
+          "description": "Bounded list of up to 10 certifications."
+        },
+        "age": {
+          "type": "integer",
+          "description": "Optional user age (13 to 120)."
+        },
+        "contact": {
+          "type": "string",
+          "description": "Phone, WhatsApp, or preferred contact handle.",
+          "maxLength": 120
+        },
         "location": {
           "type": "string",
           "description": "City or region.",
@@ -53,6 +90,19 @@
           "type": "string",
           "description": "Google profile photo URL or compressed base64 image data URL.",
           "maxLength": 320000
+        },
+        "coverDataUrl": {
+          "type": "string",
+          "description": "Compressed base64 cover background image data URL.",
+          "maxLength": 350000
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether the step-by-step profile onboarding has been completed or skipped."
+        },
+        "verifiedBadge": {
+          "type": "boolean",
+          "description": "Official verification checkmark badge granted or revoked exclusively by the verified admin (forkanbin14@gmail.com)."
         },
         "createdAt": {
           "type": "string",
@@ -73,6 +123,44 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Explicit RBAC record granting admin privileges, managed strictly by the bootstrapped admin (forkanbin14@gmail.com).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Admin user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the admin.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of the bootstrapped admin who granted access.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was recorded."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "grantedBy",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -80,7 +168,13 @@
       "schema": {
         "$ref": "#/entities/UserProfile"
       },
-      "description": "User profile document owned and readable/writable only by the verified user matching userId."
+      "description": "User profile document owned by userId, with admin directory inspection restricted to verified admin forkanbin14@gmail.com."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRole"
+      },
+      "description": "Admin access registry controlled exclusively by bootstrapped verified admin forkanbin14@gmail.com."
     }
   }
 }

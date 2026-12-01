@@ -1,9 +1,10 @@
-import { Activity, BookOpen, Compass, GitCompare, Languages, Layers, Play, Plus, Share2, Sliders, Sparkles, Truck, X } from 'lucide-react';
+import { Activity, BookOpen, Compass, GitCompare, Languages, Layers, Play, Plus, Share2, ShieldCheck, Sliders, Sparkles, Truck, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Toaster } from '@/components/ui/sonner';
+import { AdminPanelView } from './components/AdminPanelView.tsx';
 import { AiAutopilotConsole, type AiCommandHistoryItem, type ProjectDiscoveryTrigger } from './components/AiAutopilotConsole.tsx';
 import { AiDraftModal } from './components/AiDraftModal.tsx';
 import { BatchAndApiPanel } from './components/BatchAndApiPanel.tsx';
@@ -11,6 +12,7 @@ import { CreateProjectStudio } from './components/CreateProjectStudio.tsx';
 import { IconicPreloader, OrbitalThreeDots } from './components/IconicPreloader.tsx';
 import { ModelBuilder } from './components/ModelBuilder.tsx';
 import { PerformanceMetricsPanel } from './components/PerformanceMetricsPanel.tsx';
+import { ProfileOnboardingModal } from './components/ProfileOnboardingModal.tsx';
 import { ProfileView } from './components/ProfileView.tsx';
 import { RadialWheelNav } from './components/RadialWheelNav.tsx';
 import { ScenarioCompare } from './components/ScenarioCompare.tsx';
@@ -81,6 +83,8 @@ export default function App() {
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [profileViewOpen, setProfileViewOpen] = useState(false);
   const [profileEditMode, setProfileEditMode] = useState(false);
+  const [adminPanelOpen, setAdminPanelOpen] = useState(false);
+  const [onboardingForceKey, setOnboardingForceKey] = useState(0);
   const [leftNavOpen, setLeftNavOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [floatingNavOpen, setFloatingNavOpen] = useState(false);
@@ -271,7 +275,14 @@ export default function App() {
   const showCreateStudio =
     projectsLoaded && (creatingProject || (projects.length === 0 && activeTab === 'builder'));
 
+  useEffect(() => {
+    if (!user?.isAdmin) {
+      setAdminPanelOpen(false);
+    }
+  }, [user?.isAdmin]);
+
   const handleSelectNavTab = (tabId: NavTab) => {
+    setAdminPanelOpen(false);
     setProfileViewOpen(false);
     setCreatingProject(false);
     setActiveTab(tabId);
@@ -281,18 +292,55 @@ export default function App() {
   };
 
   const handleOpenCreator = () => {
+    setAdminPanelOpen(false);
     setProfileViewOpen(false);
     setCreatingProject(true);
     setActiveTab('builder');
   };
 
   const handleOpenProfile = (editMode = false) => {
+    setAdminPanelOpen(false);
     setProfileEditMode(editMode);
     setProfileViewOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenAdminPanel = () => {
+    if (!user?.isAdmin) return;
+    setProfileViewOpen(false);
+    setAdminPanelOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleGoogleSignIn = async () => {
+    const signedIn = await signInWithGoogle();
+    if (signedIn?.isAdmin) {
+      setProfileViewOpen(false);
+      setAdminPanelOpen(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleOpenProjectAsAdmin = (proj: ProjectDetail) => {
+    setAdminPanelOpen(false);
+    setProfileViewOpen(false);
+    setCreatingProject(false);
+    setSelectedProjectId(proj.id);
+    setProjectDetail(proj);
+    const latestVer = proj.versions[proj.versions.length - 1];
+    if (latestVer) {
+      setSelectedVersionId(latestVer.id);
+      setDraftSpec(JSON.parse(JSON.stringify(latestVer.spec)));
+      setIsDirty(false);
+    }
+    const latestRun = proj.runs[0];
+    setSelectedRunId(latestRun ? latestRun.id : '');
+    setActiveTab('builder');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleLogoutAndCloseProfile = async () => {
+    setAdminPanelOpen(false);
     setProfileViewOpen(false);
     await logout();
   };
@@ -694,13 +742,15 @@ export default function App() {
 
   const activeViewKey = isInitialLoading
     ? 'loading-initial'
-    : profileViewOpen && user
-      ? 'user-profile'
-      : showCreateStudio
-        ? 'create-studio'
-        : loadingProject && !isStandaloneToolActive && projects.length > 0
-          ? 'loading-project'
-          : `${selectedProjectId ?? 'none'}_${activeTab}_${activeTab === 'compare' ? compareSubTab : ''}`;
+    : adminPanelOpen && user?.isAdmin
+      ? 'admin-panel'
+      : profileViewOpen && user
+        ? 'user-profile'
+        : showCreateStudio
+          ? 'create-studio'
+          : loadingProject && !isStandaloneToolActive && projects.length > 0
+            ? 'loading-project'
+            : `${selectedProjectId ?? 'none'}_${activeTab}_${activeTab === 'compare' ? compareSubTab : ''}`;
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -892,12 +942,30 @@ export default function App() {
                   {lang === 'en' ? 'বাংলা' : 'EN'}
                 </motion.button>
 
+                {/* Admin Panel Quick Trigger (Visible exclusively to verified admin email) */}
+                {user?.isAdmin && (
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
+                    type="button"
+                    onClick={handleOpenAdminPanel}
+                    className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                      adminPanelOpen
+                        ? 'bg-slate-900 border-slate-900 text-white'
+                        : 'bg-teal-50 hover:bg-teal-100 border-teal-200 text-teal-800'
+                    }`}
+                  >
+                    <ShieldCheck className={`w-3.5 h-3.5 ${adminPanelOpen ? 'text-teal-400' : 'text-teal-700'}`} />
+                    <span>{lang === 'bn' ? 'অ্যাডমিন প্যানেল' : 'Admin Panel'}</span>
+                  </motion.button>
+                )}
+
                 {/* LinkedIn-style Account Avatar Circle (hover card + click to profile) or Google Sign-In */}
                 {user ? (
                   <UserAvatarMenu
                     user={user}
                     projectCount={projects.length}
                     onOpenProfile={(editMode) => handleOpenProfile(Boolean(editMode))}
+                    onOpenAdminPanel={user.isAdmin ? handleOpenAdminPanel : undefined}
                     onLogout={() => {
                       void handleLogoutAndCloseProfile();
                     }}
@@ -908,7 +976,7 @@ export default function App() {
                     type="button"
                     disabled={authBusy}
                     onClick={() => {
-                      void signInWithGoogle();
+                      void handleGoogleSignIn();
                     }}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-800 hover:text-slate-950 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
                   >
@@ -1350,9 +1418,10 @@ export default function App() {
           }}
           user={user}
           onGoogleSignIn={() => {
-            void signInWithGoogle();
+            void handleGoogleSignIn();
           }}
           onOpenProfile={() => handleOpenProfile(false)}
+          onOpenAdminPanel={user?.isAdmin ? handleOpenAdminPanel : undefined}
           onLogout={() => {
             void handleLogoutAndCloseProfile();
           }}
@@ -1428,12 +1497,26 @@ export default function App() {
                   <BookOpen className="w-3.5 h-3.5 text-slate-500" />
                   <span>{t.actions.examples}</span>
                 </button>
+                {user?.isAdmin && (
+                  <button
+                    type="button"
+                    onClick={handleOpenAdminPanel}
+                    className={`inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold border rounded-xl whitespace-nowrap active:scale-95 transition-transform shrink-0 ${
+                      adminPanelOpen
+                        ? 'bg-slate-900 border-slate-900 text-white'
+                        : 'bg-teal-50 border-teal-200 text-teal-800'
+                    }`}
+                  >
+                    <ShieldCheck className={`w-3.5 h-3.5 ${adminPanelOpen ? 'text-teal-400' : 'text-teal-700'}`} />
+                    <span>{lang === 'bn' ? 'অ্যাডমিন' : 'Admin'}</span>
+                  </button>
+                )}
                 {!user && (
                   <button
                     type="button"
                     disabled={authBusy}
                     onClick={() => {
-                      void signInWithGoogle();
+                      void handleGoogleSignIn();
                     }}
                     className="inline-flex items-center gap-1.5 px-2.5 min-h-[38px] text-xs font-semibold bg-white border border-slate-200 rounded-xl text-slate-900 whitespace-nowrap active:scale-95 transition-transform shrink-0 disabled:opacity-60"
                   >
@@ -1485,6 +1568,12 @@ export default function App() {
                         : 'Systonic Linear Desc · Initializing Workspace...'
                     }
                   />
+                ) : adminPanelOpen && user?.isAdmin ? (
+                  <AdminPanelView
+                    adminUser={user}
+                    onBackToWorkspace={() => setAdminPanelOpen(false)}
+                    onOpenProjectAsAdmin={handleOpenProjectAsAdmin}
+                  />
                 ) : profileViewOpen && user ? (
                   <ProfileView
                     user={user}
@@ -1497,6 +1586,8 @@ export default function App() {
                       setSelectedProjectId(id);
                       setActiveTab('builder');
                     }}
+                    onOpenGuidedSetup={() => setOnboardingForceKey((k) => k + 1)}
+                    onOpenAdminPanel={user.isAdmin ? handleOpenAdminPanel : undefined}
                     onLogout={() => {
                       void handleLogoutAndCloseProfile();
                     }}
@@ -1752,6 +1843,12 @@ export default function App() {
         projectId={selectedProjectId}
         spec={draftSpec}
         activeRun={activeRun}
+      />
+
+      <ProfileOnboardingModal
+        user={user}
+        forceOpenKey={onboardingForceKey}
+        onCompletedOpenProfile={() => handleOpenProfile(false)}
       />
 
       {/* Bottom-Right Animated Framing & Waving Syton AI Chat Bubble */}

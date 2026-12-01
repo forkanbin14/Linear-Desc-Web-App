@@ -27,6 +27,23 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'forkanbin14@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidBoundedStringArray(arr, maxItems, maxItemLen) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
+    }
+
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'name', 'email', 'emailVerified', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
@@ -36,9 +53,20 @@ service cloud.firestore {
           'emailVerified',
           'headline',
           'organization',
+          'roleTitle',
+          'position',
+          'classification',
+          'contractType',
+          'skills',
+          'certifications',
+          'age',
+          'contact',
           'location',
           'bio',
           'avatarDataUrl',
+          'coverDataUrl',
+          'onboardingCompleted',
+          'verifiedBadge',
           'createdAt',
           'updatedAt'
         ])
@@ -51,28 +79,54 @@ service cloud.firestore {
         && data.email is string
         && data.email.size() >= 3
         && data.email.size() <= 254
-        && request.auth.token.email is string
-        && data.email.lower() == request.auth.token.email.lower()
         && data.emailVerified is bool
         && data.emailVerified == true
         && (!('headline' in data) || (data.headline is string && data.headline.size() <= 140))
         && (!('organization' in data) || (data.organization is string && data.organization.size() <= 100))
+        && (!('roleTitle' in data) || (data.roleTitle is string && data.roleTitle.size() <= 100))
+        && (!('position' in data) || (data.position is string && data.position.size() <= 100))
+        && (!('classification' in data) || (data.classification is string && data.classification.size() <= 80))
+        && (!('contractType' in data) || (data.contractType is string && data.contractType.size() <= 60))
+        && (!('skills' in data) || isValidBoundedStringArray(data.skills, 15, 40))
+        && (!('certifications' in data) || isValidBoundedStringArray(data.certifications, 10, 80))
+        && (!('age' in data) || data.age == null || (data.age is int && data.age >= 13 && data.age <= 120))
+        && (!('contact' in data) || (data.contact is string && data.contact.size() <= 120))
         && (!('location' in data) || (data.location is string && data.location.size() <= 100))
         && (!('bio' in data) || (data.bio is string && data.bio.size() <= 600))
         && (!('avatarDataUrl' in data) || (data.avatarDataUrl is string && data.avatarDataUrl.size() <= 320000))
+        && (!('coverDataUrl' in data) || (data.coverDataUrl is string && data.coverDataUrl.size() <= 350000))
+        && (!('onboardingCompleted' in data) || data.onboardingCompleted is bool)
+        && (!('verifiedBadge' in data) || data.verifiedBadge is bool)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
+    function isValidAdminDoc(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.grantedBy is string
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp;
+    }
+
     match /users/{userId} {
-      allow get: if isValidId(userId) && isOwner(userId);
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
       allow create: if isValidId(userId)
         && isOwner(userId)
         && isValidUserProfile(incoming(), userId)
+        && (!('verifiedBadge' in incoming()) || incoming().verifiedBadge == false)
+        && request.auth.token.email is string
+        && incoming().email.lower() == request.auth.token.email.lower()
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId)
-        && isOwner(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == existing().uid
         && incoming().email == existing().email
@@ -80,18 +134,55 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'name',
-            'headline',
-            'organization',
-            'location',
-            'bio',
-            'avatarDataUrl',
-            'updatedAt'
-          ])
-          || incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt'])
+          (
+            (isOwner(userId) || isBootstrappedAdmin())
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'name',
+                'headline',
+                'organization',
+                'roleTitle',
+                'position',
+                'classification',
+                'contractType',
+                'skills',
+                'certifications',
+                'age',
+                'contact',
+                'location',
+                'bio',
+                'avatarDataUrl',
+                'coverDataUrl',
+                'onboardingCompleted',
+                'updatedAt'
+              ])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt'])
+            )
+          )
+          || (
+            isBootstrappedAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'verifiedBadge',
+              'updatedAt'
+            ])
+          )
         );
-      allow delete: if isValidId(userId) && isOwner(userId);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId)
+        && isBootstrappedAdmin()
+        && isValidAdminDoc(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(userId)
+        && isBootstrappedAdmin()
+        && isValidAdminDoc(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(userId) && isBootstrappedAdmin();
     }
   }
 }

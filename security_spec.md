@@ -1,24 +1,26 @@
 # Firestore Security Specification
 
 ## 1. Data Invariants
-1. `/users/{userId}` documents store PII (`email`) and profile metadata belonging exclusively to the authenticated, email-verified user whose `request.auth.uid == userId`.
-2. Unauthenticated requests and unverified email accounts (`email_verified != true`) cannot read, list, create, update, or delete any document anywhere in the database.
-3. Collection-wide `list` queries on `/users` are strictly denied to prevent PII enumeration.
+1. `/users/{userId}` documents store PII (`email`, `contact`, `age`) and profile metadata belonging to the authenticated, email-verified user whose `request.auth.uid == userId`, with read/manage access additionally granted strictly to the verified bootstrapped admin (`forkanbin14@gmail.com` with `email_verified == true`).
+2. Unauthenticated requests and unverified email accounts (`email_verified != true`) cannot read, list, create, update, or delete any document anywhere in the database—even if the token email matches `forkanbin14@gmail.com`.
+3. Collection-wide `list` queries on `/users` and `/admins` are strictly denied to non-admin users (`isBootstrappedAdmin()` enforced without `get()`/`exists()` DB reads).
 4. Immutable identity fields (`uid`, `email`, `emailVerified`, `createdAt`) cannot be forged on `create` or altered on `update`.
 5. `createdAt` and `updatedAt` must match `request.time` (`serverTimestamp()`), preventing backdating or future-dating.
-6. Every string field enforces `.size()` bounds synchronized verbatim with `firebase-blueprint.json` to prevent resource exhaustion and Denial of Wallet payloads.
-7. All unknown or shadow keys (e.g., `role`, `isAdmin`, `isVerified`) are rejected via `hasAll` / `hasOnly` on create and `affectedKeys().hasOnly(...)` on update.
+6. Every string field and bounded array (`skills <= 15`, `certifications <= 10`, `coverDataUrl <= 350000`, `avatarDataUrl <= 320000`) enforces size/bounds synchronized verbatim with `firebase-blueprint.json`.
+7. `age` when non-null must be an integer between `13` and `120`.
+8. All unknown or shadow privilege keys (`role`, `isAdmin`, `isVerified`) are rejected on `/users/{userId}` via `hasAll`/`hasOnly` and `affectedKeys().hasOnly(...)`—users cannot self-assign admin roles or grant themselves `verifiedBadge: true`. Only `isBootstrappedAdmin()` (`forkanbin14@gmail.com` with verified email) can set or toggle `verifiedBadge`.
+9. `/admins/{userId}` writes are strictly reserved for `isBootstrappedAdmin()` (`forkanbin14@gmail.com` with verified email).
 
 ## 2. The "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
 1. Unauthenticated `get` on `/users/userA`.
-2. Authenticated non-owner `get` on `/users/userB` (PII isolation breach attempt).
-3. Authenticated user `list` query on `/users` collection (PII scraping attempt).
-4. Unverified email user (`email_verified: false`) `create` on `/users/userA`.
+2. Authenticated non-admin non-owner `get` on `/users/userB` (PII isolation breach attempt).
+3. Non-admin authenticated user `list` query on `/users` collection (PII scraping attempt).
+4. Email spoofing attack: user with `email: "forkanbin14@gmail.com"` and `email_verified: false` attempting `list` on `/users`.
 5. Path ID poisoning (`create` on `/users/invalid.id$123`) violating `^[a-zA-Z0-9_\-]+$`.
 6. Identity spoofing (`create` on `/users/userA` with `uid: "userB"` or mismatched `email`).
-7. Ghost/shadow field injection on `create` (`isAdmin: true` or `role: "admin"`).
+7. Ghost/shadow field injection or self-verification on `create` (`isAdmin: true`, `role: "admin"`, or `verifiedBadge: true`).
 8. Client-spoofed timestamp on `create` (`createdAt: new Date(0)` instead of `request.time`).
-9. Missing required field on `create` (omitting `emailVerified` or `name`).
-10. Resource exhaustion string > maxLength (`bio` > 600 chars or `avatarDataUrl` > 320,000 chars).
+9. Non-admin attempting self-promotion by writing `/admins/userA`.
+10. Resource exhaustion payload (`bio` > 600 chars, `coverDataUrl` > 350,000 chars, or `skills` > 15 items).
 11. Immutable field mutation on `update` (`email` or `createdAt` altered during profile save).
-12. Unauthorized field update with shadow key on `update` (`affectedKeys` containing `isAdmin` or `uid`).
+12. Unauthorized field update or privilege escalation (`age: 5`, `affectedKeys` containing `isAdmin`, or non-admin owner attempting `verifiedBadge: true`).

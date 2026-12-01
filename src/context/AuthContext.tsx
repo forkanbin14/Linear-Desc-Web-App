@@ -7,6 +7,7 @@ import {
 } from 'firebase/auth';
 import {
   doc,
+  onSnapshot,
   runTransaction,
   serverTimestamp,
   Timestamp,
@@ -22,22 +23,53 @@ import {
 } from '../firebase.ts';
 import type { AuthUser } from '../shared/types.ts';
 
+export const ADMIN_EMAIL = 'forkanbin14@gmail.com';
+
+export function isAdminEmail(
+  email: string | null | undefined,
+  emailVerified?: boolean,
+): boolean {
+  return Boolean(emailVerified && email && email.trim().toLowerCase() === ADMIN_EMAIL);
+}
+
 export const USER_PROFILE_LIMITS = {
   NAME_MAX: 120,
   HEADLINE_MAX: 140,
   ORGANIZATION_MAX: 100,
+  ROLE_TITLE_MAX: 100,
+  POSITION_MAX: 100,
+  CLASSIFICATION_MAX: 80,
+  CONTRACT_TYPE_MAX: 60,
+  CONTACT_MAX: 120,
   LOCATION_MAX: 100,
   BIO_MAX: 600,
   AVATAR_MAX: 320000,
+  COVER_MAX: 350000,
+  SKILLS_MAX_ITEMS: 15,
+  SKILL_ITEM_MAX: 40,
+  CERTIFICATIONS_MAX_ITEMS: 10,
+  CERT_ITEM_MAX: 80,
+  AGE_MIN: 13,
+  AGE_MAX: 120,
 } as const;
 
 export interface ProfileUpdateInput {
   name?: string;
   headline?: string;
   organization?: string;
+  roleTitle?: string;
+  position?: string;
+  classification?: string;
+  contractType?: string;
+  skills?: string[];
+  certifications?: string[];
+  age?: number | null;
+  contact?: string;
   location?: string;
   bio?: string;
   avatarDataUrl?: string | null;
+  coverDataUrl?: string | null;
+  onboardingCompleted?: boolean;
 }
 
 export async function getAuthRequestHeaders(extraHeaders?: HeadersInit): Promise<Headers> {
@@ -79,13 +111,50 @@ function clampString(val: string | null | undefined, maxLen: number): string {
   return (val ?? '').trim().slice(0, maxLen);
 }
 
+function optionalString(val: unknown, maxLen?: number): string | undefined {
+  if (typeof val !== 'string') return undefined;
+  const trimmed = val.trim();
+  if (!trimmed) return undefined;
+  return maxLen ? trimmed.slice(0, maxLen) : trimmed;
+}
+
+function sanitizeStringArray(val: unknown, maxItems: number, maxItemLen: number): string[] {
+  if (!Array.isArray(val)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of val) {
+    if (typeof item !== 'string') continue;
+    const clean = item.trim().slice(0, maxItemLen);
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+function sanitizeAge(val: unknown): number | null {
+  if (val === null || val === undefined || val === '') return null;
+  const num = typeof val === 'number' ? val : Number(val);
+  if (!Number.isFinite(num)) return null;
+  const rounded = Math.trunc(num);
+  if (rounded < USER_PROFILE_LIMITS.AGE_MIN || rounded > USER_PROFILE_LIMITS.AGE_MAX) {
+    return null;
+  }
+  return rounded;
+}
+
 function buildFallbackAuthUser(fbUser: FirebaseUser): AuthUser {
   const nowIso = new Date().toISOString();
+  const email = clampString(fbUser.email, 254);
   return {
     id: fbUser.uid,
     name: clampString(fbUser.displayName || fbUser.email?.split('@')[0] || 'User', USER_PROFILE_LIMITS.NAME_MAX) || 'User',
-    email: clampString(fbUser.email, 254),
+    email,
     emailVerified: fbUser.emailVerified,
+    isAdmin: isAdminEmail(email, fbUser.emailVerified),
     avatarDataUrl: fbUser.photoURL ? fbUser.photoURL.slice(0, USER_PROFILE_LIMITS.AVATAR_MAX) : undefined,
     createdAt: fbUser.metadata.creationTime || nowIso,
     lastLoginAt: fbUser.metadata.lastSignInTime || nowIso,
@@ -96,7 +165,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   authLoading: boolean;
   authBusy: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: () => Promise<AuthUser | null>;
   updateProfile: (patch: ProfileUpdateInput) => Promise<AuthUser>;
   logout: () => Promise<void>;
   authFetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -142,15 +211,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               emailVerified: true,
               headline: '',
               organization: '',
+              roleTitle: '',
+              position: '',
+              classification: '',
+              contractType: '',
+              skills: [],
+              certifications: [],
+              age: null,
+              contact: '',
               location: '',
               bio: '',
               avatarDataUrl: initialAvatar,
+              coverDataUrl: '',
+              onboardingCompleted: false,
+              verifiedBadge: false,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
             return {
               ...fallback,
+              verifiedBadge: false,
               avatarDataUrl: initialAvatar || undefined,
+              skills: [],
+              certifications: [],
+              age: null,
+              onboardingCompleted: false,
             };
           }
 
@@ -164,6 +249,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             typeof data.avatarDataUrl === 'string' && data.avatarDataUrl.length > 0
               ? data.avatarDataUrl
               : undefined;
+          const storedCover =
+            typeof data.coverDataUrl === 'string' && data.coverDataUrl.length > 0
+              ? data.coverDataUrl
+              : undefined;
+
+          const resolvedEmail =
+            typeof data.email === 'string' && data.email.length > 0 ? data.email : fallback.email;
+          const resolvedVerified =
+            typeof data.emailVerified === 'boolean' ? data.emailVerified : fbUser.emailVerified;
 
           return {
             id: fbUser.uid,
@@ -171,27 +265,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               typeof data.name === 'string' && data.name.trim().length > 0
                 ? data.name
                 : fallback.name,
-            email:
-              typeof data.email === 'string' && data.email.length > 0
-                ? data.email
-                : fallback.email,
-            emailVerified:
-              typeof data.emailVerified === 'boolean' ? data.emailVerified : fbUser.emailVerified,
-            headline:
-              typeof data.headline === 'string' && data.headline.length > 0
-                ? data.headline
-                : undefined,
-            organization:
-              typeof data.organization === 'string' && data.organization.length > 0
-                ? data.organization
-                : undefined,
-            location:
-              typeof data.location === 'string' && data.location.length > 0
-                ? data.location
-                : undefined,
-            bio:
-              typeof data.bio === 'string' && data.bio.length > 0 ? data.bio : undefined,
+            email: resolvedEmail,
+            emailVerified: resolvedVerified,
+            verifiedBadge: Boolean(data.verifiedBadge),
+            isAdmin: isAdminEmail(resolvedEmail, resolvedVerified),
+            headline: optionalString(data.headline, USER_PROFILE_LIMITS.HEADLINE_MAX),
+            organization: optionalString(data.organization, USER_PROFILE_LIMITS.ORGANIZATION_MAX),
+            roleTitle: optionalString(data.roleTitle, USER_PROFILE_LIMITS.ROLE_TITLE_MAX),
+            position: optionalString(data.position, USER_PROFILE_LIMITS.POSITION_MAX),
+            classification: optionalString(data.classification, USER_PROFILE_LIMITS.CLASSIFICATION_MAX),
+            contractType: optionalString(data.contractType, USER_PROFILE_LIMITS.CONTRACT_TYPE_MAX),
+            skills: sanitizeStringArray(
+              data.skills,
+              USER_PROFILE_LIMITS.SKILLS_MAX_ITEMS,
+              USER_PROFILE_LIMITS.SKILL_ITEM_MAX,
+            ),
+            certifications: sanitizeStringArray(
+              data.certifications,
+              USER_PROFILE_LIMITS.CERTIFICATIONS_MAX_ITEMS,
+              USER_PROFILE_LIMITS.CERT_ITEM_MAX,
+            ),
+            age: sanitizeAge(data.age),
+            contact: optionalString(data.contact, USER_PROFILE_LIMITS.CONTACT_MAX),
+            location: optionalString(data.location, USER_PROFILE_LIMITS.LOCATION_MAX),
+            bio: optionalString(data.bio, USER_PROFILE_LIMITS.BIO_MAX),
             avatarDataUrl: storedAvatar,
+            coverDataUrl: storedCover,
+            onboardingCompleted:
+              typeof data.onboardingCompleted === 'boolean' ? data.onboardingCompleted : false,
             createdAt: timestampToIso(data.createdAt, fallback.createdAt),
             lastLoginAt: new Date().toISOString(),
           };
@@ -233,24 +334,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, [syncUserProfile]);
 
-  const signInWithGoogle = useCallback(async () => {
+  useEffect(() => {
+    const uid = user?.id;
+    if (!uid || !user?.emailVerified) return;
+    const profilePath = `users/${uid}`;
+    const userRef = doc(db, 'users', uid);
+    const unsub = onSnapshot(
+      userRef,
+      (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data() as Record<string, unknown>;
+        const nextBadge = Boolean(data.verifiedBadge);
+        setUser((prev) =>
+          prev && prev.id === uid && prev.verifiedBadge !== nextBadge
+            ? { ...prev, verifiedBadge: nextBadge }
+            : prev,
+        );
+      },
+      (err) => {
+        console.error(`Firestore live sync warning (${profilePath}):`, err);
+      },
+    );
+    return () => unsub();
+  }, [user?.id, user?.emailVerified]);
+
+  const signInWithGoogle = useCallback(async (): Promise<AuthUser | null> => {
     setAuthBusy(true);
     try {
       const cred = await signInWithPopup(auth, googleProvider);
       if (cred.user) {
         const synced = await syncUserProfile(cred.user);
         setUser(synced);
+        return synced;
       }
+      return null;
     } catch (err) {
       const code = (err as { code?: string })?.code ?? '';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        return;
+        return null;
       }
       if (code === 'auth/popup-blocked') {
         toast.error('Browser blocked the Google Sign-In popup. Please allow popups and try again.');
-        return;
+        return null;
       }
       toast.error(err instanceof Error ? err.message : 'Google Sign-In failed');
+      return null;
     } finally {
       setAuthBusy(false);
     }
@@ -293,6 +421,68 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         updatePayload.organization = val;
         nextUser.organization = val || undefined;
       }
+      if (typeof patch.roleTitle === 'string') {
+        const val = clampString(patch.roleTitle, USER_PROFILE_LIMITS.ROLE_TITLE_MAX);
+        updatePayload.roleTitle = val;
+        nextUser.roleTitle = val || undefined;
+      }
+      if (typeof patch.position === 'string') {
+        const val = clampString(patch.position, USER_PROFILE_LIMITS.POSITION_MAX);
+        updatePayload.position = val;
+        nextUser.position = val || undefined;
+      }
+      if (typeof patch.classification === 'string') {
+        const val = clampString(patch.classification, USER_PROFILE_LIMITS.CLASSIFICATION_MAX);
+        updatePayload.classification = val;
+        nextUser.classification = val || undefined;
+      }
+      if (typeof patch.contractType === 'string') {
+        const val = clampString(patch.contractType, USER_PROFILE_LIMITS.CONTRACT_TYPE_MAX);
+        updatePayload.contractType = val;
+        nextUser.contractType = val || undefined;
+      }
+      if (Array.isArray(patch.skills)) {
+        const cleanSkills = sanitizeStringArray(
+          patch.skills,
+          USER_PROFILE_LIMITS.SKILLS_MAX_ITEMS,
+          USER_PROFILE_LIMITS.SKILL_ITEM_MAX,
+        );
+        updatePayload.skills = cleanSkills;
+        nextUser.skills = cleanSkills;
+      }
+      if (Array.isArray(patch.certifications)) {
+        const cleanCerts = sanitizeStringArray(
+          patch.certifications,
+          USER_PROFILE_LIMITS.CERTIFICATIONS_MAX_ITEMS,
+          USER_PROFILE_LIMITS.CERT_ITEM_MAX,
+        );
+        updatePayload.certifications = cleanCerts;
+        nextUser.certifications = cleanCerts;
+      }
+      if (patch.age !== undefined) {
+        if (patch.age === null) {
+          updatePayload.age = null;
+          nextUser.age = null;
+        } else {
+          const rounded = Math.trunc(patch.age);
+          if (
+            !Number.isFinite(rounded) ||
+            rounded < USER_PROFILE_LIMITS.AGE_MIN ||
+            rounded > USER_PROFILE_LIMITS.AGE_MAX
+          ) {
+            throw new Error(
+              `Age must be between ${USER_PROFILE_LIMITS.AGE_MIN} and ${USER_PROFILE_LIMITS.AGE_MAX}.`,
+            );
+          }
+          updatePayload.age = rounded;
+          nextUser.age = rounded;
+        }
+      }
+      if (typeof patch.contact === 'string') {
+        const val = clampString(patch.contact, USER_PROFILE_LIMITS.CONTACT_MAX);
+        updatePayload.contact = val;
+        nextUser.contact = val || undefined;
+      }
       if (typeof patch.location === 'string') {
         const val = clampString(patch.location, USER_PROFILE_LIMITS.LOCATION_MAX);
         updatePayload.location = val;
@@ -312,6 +502,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         updatePayload.avatarDataUrl = patch.avatarDataUrl;
         nextUser.avatarDataUrl = patch.avatarDataUrl || undefined;
+      }
+      if (patch.coverDataUrl === null) {
+        updatePayload.coverDataUrl = '';
+        nextUser.coverDataUrl = undefined;
+      } else if (typeof patch.coverDataUrl === 'string') {
+        if (patch.coverDataUrl.length > USER_PROFILE_LIMITS.COVER_MAX) {
+          throw new Error('Background cover image exceeds size limit.');
+        }
+        updatePayload.coverDataUrl = patch.coverDataUrl;
+        nextUser.coverDataUrl = patch.coverDataUrl || undefined;
+      }
+      if (typeof patch.onboardingCompleted === 'boolean') {
+        updatePayload.onboardingCompleted = patch.onboardingCompleted;
+        nextUser.onboardingCompleted = patch.onboardingCompleted;
       }
 
       try {

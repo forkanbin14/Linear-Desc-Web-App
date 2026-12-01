@@ -1,31 +1,41 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
 import {
   ArrowLeft,
+  Award,
+  Briefcase,
   Building2,
   Calendar,
   Camera,
   Check,
   CheckCircle2,
+  FileText,
   FolderKanban,
   Layers,
   LogOut,
   Mail,
   MapPin,
   Pencil,
+  Phone,
   PlayCircle,
+  Plus,
   ShieldCheck,
+  Sparkles,
   Trash2,
+  UserCheck,
   X,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { useAuth } from '../context/AuthContext.tsx';
+import { USER_PROFILE_LIMITS, useAuth } from '../context/AuthContext.tsx';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import type { AuthUser, ProjectSummary } from '../shared/types.ts';
 import { fmtDate } from '../utils/format.ts';
+import { compressAvatarToDataUrl, compressCoverToDataUrl } from '../utils/imageCompress.ts';
+import { CoverAngularV } from './CoverAngularV.tsx';
 import { getUserInitials } from './UserAvatarMenu.tsx';
+import { VerifiedBadgeTik } from './VerifiedBadgeTik.tsx';
 
 interface ProfileViewProps {
   user: AuthUser;
@@ -33,36 +43,9 @@ interface ProfileViewProps {
   initialEditMode?: boolean;
   onBackToWorkspace: () => void;
   onSelectProject: (projectId: string) => void;
+  onOpenGuidedSetup?: () => void;
+  onOpenAdminPanel?: () => void;
   onLogout: () => void;
-}
-
-async function compressImageToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Could not read selected image'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Invalid image file'));
-      img.onload = () => {
-        const size = 192;
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Canvas not available'));
-          return;
-        }
-        const minSide = Math.min(img.width, img.height);
-        const sx = (img.width - minSide) / 2;
-        const sy = (img.height - minSide) / 2;
-        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        resolve(canvas.toDataURL('image/jpeg', 0.84));
-      };
-      img.src = String(reader.result || '');
-    };
-    reader.readAsDataURL(file);
-  });
 }
 
 export function ProfileView({
@@ -71,6 +54,8 @@ export function ProfileView({
   initialEditMode = false,
   onBackToWorkspace,
   onSelectProject,
+  onOpenGuidedSetup,
+  onOpenAdminPanel,
   onLogout,
 }: ProfileViewProps) {
   const { lang } = useLanguage();
@@ -81,12 +66,25 @@ export function ProfileView({
   const [name, setName] = useState(user.name);
   const [headline, setHeadline] = useState(user.headline ?? '');
   const [organization, setOrganization] = useState(user.organization ?? '');
+  const [roleTitle, setRoleTitle] = useState(user.roleTitle ?? '');
+  const [position, setPosition] = useState(user.position ?? '');
+  const [classification, setClassification] = useState(user.classification ?? '');
+  const [contractType, setContractType] = useState(user.contractType ?? '');
+  const [ageInput, setAgeInput] = useState(typeof user.age === 'number' ? String(user.age) : '');
+  const [contact, setContact] = useState(user.contact ?? '');
   const [location, setLocation] = useState(user.location ?? '');
+  const [skills, setSkills] = useState<string[]>(user.skills ?? []);
+  const [skillDraft, setSkillDraft] = useState('');
+  const [certifications, setCertifications] = useState<string[]>(user.certifications ?? []);
+  const [certDraft, setCertDraft] = useState('');
   const [bio, setBio] = useState(user.bio ?? '');
+
   const [saving, setSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [coverBusy, setCoverBusy] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setEditing(initialEditMode);
@@ -96,7 +94,15 @@ export function ProfileView({
     setName(user.name);
     setHeadline(user.headline ?? '');
     setOrganization(user.organization ?? '');
+    setRoleTitle(user.roleTitle ?? '');
+    setPosition(user.position ?? '');
+    setClassification(user.classification ?? '');
+    setContractType(user.contractType ?? '');
+    setAgeInput(typeof user.age === 'number' ? String(user.age) : '');
+    setContact(user.contact ?? '');
     setLocation(user.location ?? '');
+    setSkills(user.skills ?? []);
+    setCertifications(user.certifications ?? []);
     setBio(user.bio ?? '');
   }, [user]);
 
@@ -104,21 +110,110 @@ export function ProfileView({
   const totalVersions = projects.reduce((sum, p) => sum + (p.latestVersionNumber || 1), 0);
   const initials = getUserInitials(user.name);
 
+  const addSkill = (raw: string) => {
+    const clean = raw.trim().slice(0, USER_PROFILE_LIMITS.SKILL_ITEM_MAX);
+    if (!clean) return;
+    if (skills.length >= USER_PROFILE_LIMITS.SKILLS_MAX_ITEMS) {
+      toast.error(
+        isBn
+          ? `সর্বোচ্চ ${USER_PROFILE_LIMITS.SKILLS_MAX_ITEMS}টি Skill যোগ করা যাবে।`
+          : `Maximum ${USER_PROFILE_LIMITS.SKILLS_MAX_ITEMS} skills allowed.`,
+      );
+      return;
+    }
+    if (skills.some((s) => s.toLowerCase() === clean.toLowerCase())) {
+      setSkillDraft('');
+      return;
+    }
+    setSkills((prev) => [...prev, clean]);
+    setSkillDraft('');
+  };
+
+  const handleSkillKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addSkill(skillDraft);
+    }
+  };
+
+  const addCertification = (raw: string) => {
+    const clean = raw.trim().slice(0, USER_PROFILE_LIMITS.CERT_ITEM_MAX);
+    if (!clean) return;
+    if (certifications.length >= USER_PROFILE_LIMITS.CERTIFICATIONS_MAX_ITEMS) {
+      toast.error(
+        isBn
+          ? `সর্বোচ্চ ${USER_PROFILE_LIMITS.CERTIFICATIONS_MAX_ITEMS}টি Certification যোগ করা যাবে।`
+          : `Maximum ${USER_PROFILE_LIMITS.CERTIFICATIONS_MAX_ITEMS} certifications allowed.`,
+      );
+      return;
+    }
+    if (certifications.some((c) => c.toLowerCase() === clean.toLowerCase())) {
+      setCertDraft('');
+      return;
+    }
+    setCertifications((prev) => [...prev, clean]);
+    setCertDraft('');
+  };
+
+  const handleCertKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addCertification(certDraft);
+    }
+  };
+
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) {
       toast.error(isBn ? 'নাম কমপক্ষে ২ অক্ষরের হতে হবে।' : 'Name must be at least 2 characters.');
       return;
     }
+
+    let parsedAge: number | null = null;
+    if (ageInput.trim().length > 0) {
+      const n = Math.trunc(Number(ageInput.trim()));
+      if (
+        !Number.isFinite(n) ||
+        n < USER_PROFILE_LIMITS.AGE_MIN ||
+        n > USER_PROFILE_LIMITS.AGE_MAX
+      ) {
+        toast.error(
+          isBn
+            ? `বয়স ${USER_PROFILE_LIMITS.AGE_MIN} থেকে ${USER_PROFILE_LIMITS.AGE_MAX} এর মধ্যে হতে হবে।`
+            : `Age must be between ${USER_PROFILE_LIMITS.AGE_MIN} and ${USER_PROFILE_LIMITS.AGE_MAX}.`,
+        );
+        return;
+      }
+      parsedAge = n;
+    }
+
+    const nextSkills = skillDraft.trim()
+      ? [...skills, skillDraft.trim().slice(0, USER_PROFILE_LIMITS.SKILL_ITEM_MAX)]
+      : skills;
+    const nextCerts = certDraft.trim()
+      ? [...certifications, certDraft.trim().slice(0, USER_PROFILE_LIMITS.CERT_ITEM_MAX)]
+      : certifications;
+
     setSaving(true);
     try {
       await updateProfile({
         name: name.trim(),
         headline: headline.trim(),
         organization: organization.trim(),
+        roleTitle: roleTitle.trim(),
+        position: position.trim(),
+        classification: classification.trim(),
+        contractType: contractType.trim(),
+        age: parsedAge,
+        contact: contact.trim(),
         location: location.trim(),
+        skills: nextSkills,
+        certifications: nextCerts,
         bio: bio.trim(),
+        onboardingCompleted: true,
       });
+      setSkillDraft('');
+      setCertDraft('');
       setEditing(false);
       toast.success(isBn ? 'প্রোফাইল আপডেট হয়েছে' : 'Profile updated');
     } catch (err) {
@@ -133,7 +228,7 @@ export function ProfileView({
     if (!file) return;
     setPhotoBusy(true);
     try {
-      const dataUrl = await compressImageToDataUrl(file);
+      const dataUrl = await compressAvatarToDataUrl(file);
       await updateProfile({ avatarDataUrl: dataUrl });
       toast.success(isBn ? 'প্রোফাইল ছবি আপডেট হয়েছে' : 'Profile photo updated');
     } catch (err) {
@@ -156,12 +251,47 @@ export function ProfileView({
     }
   };
 
+  const handleCoverSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCoverBusy(true);
+    try {
+      const dataUrl = await compressCoverToDataUrl(file);
+      await updateProfile({ coverDataUrl: dataUrl });
+      toast.success(isBn ? 'ব্যাকগ্রাউন্ড কভার ছবি আপডেট হয়েছে' : 'Background cover image updated');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Background cover upload failed');
+    } finally {
+      setCoverBusy(false);
+      if (coverInputRef.current) coverInputRef.current.value = '';
+    }
+  };
+
+  const handleRemoveCover = async () => {
+    setCoverBusy(true);
+    try {
+      await updateProfile({ coverDataUrl: null });
+      toast.success(isBn ? 'ব্যাকগ্রাউন্ড কভার ছবি সরানো হয়েছে' : 'Background cover image removed');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to remove background cover image');
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+  const rolePositionCompany = [user.roleTitle, user.position, user.organization]
+    .filter(Boolean)
+    .join(' · ');
+
+  const userSkills = user.skills ?? [];
+  const userCerts = user.certifications ?? [];
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-      className="space-y-4 sm:space-y-5 max-w-4xl mx-auto"
+      className="space-y-4 sm:space-y-5 w-full max-w-6xl mx-auto"
     >
       {/* Top Navigation Bar */}
       <div className="flex items-center justify-between gap-2">
@@ -186,24 +316,63 @@ export function ProfileView({
 
       {/* LinkedIn-Style Hero Profile Card */}
       <Card className="bg-white border-slate-200 rounded-2xl overflow-hidden shadow-xs ring-0">
-        {/* Cover Banner */}
-        <div className="relative h-28 sm:h-36 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-900 overflow-hidden">
-          <svg
-            viewBox="0 0 800 180"
-            className="absolute inset-0 w-full h-full opacity-25 pointer-events-none"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <circle cx="690" cy="40" r="110" fill="none" stroke="rgba(45,212,191,0.45)" strokeWidth="1.5" />
-            <circle cx="690" cy="40" r="70" fill="none" stroke="rgba(45,212,191,0.3)" strokeWidth="1" strokeDasharray="4 6" />
-            <path d="M0 150 Q 220 90 460 130 T 800 95" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.25" />
-          </svg>
+        {/* Changeable Cover Banner with Angular V behind Profile & Camera Button */}
+        <div className="relative h-36 sm:h-44 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-900 overflow-hidden">
+          {user.coverDataUrl && (
+            <img
+              src={user.coverDataUrl}
+              alt={`${user.name} cover background`}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent pointer-events-none" />
+
+          <CoverAngularV
+            avatarCenterClass="left-[68px] sm:left-[84px]"
+            size="lg"
+            hasCustomImage={Boolean(user.coverDataUrl)}
+          />
+
+          <input
+            ref={coverInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={handleCoverSelected}
+            className="hidden"
+          />
+
+          {/* Cover Photo Changing Controls (matching Avatar Camera Icon) */}
+          <div className="absolute bottom-5 right-3 flex items-center gap-1.5 z-10">
+            {user.coverDataUrl && (
+              <button
+                type="button"
+                disabled={coverBusy}
+                onClick={handleRemoveCover}
+                title={isBn ? 'ব্যাকগ্রাউন্ড ছবি সরান' : 'Remove cover image'}
+                aria-label={isBn ? 'ব্যাকগ্রাউন্ড ছবি সরান' : 'Remove cover image'}
+                className="w-8 h-8 rounded-full bg-white/95 border border-slate-200 shadow-md text-slate-700 hover:text-red-700 hover:border-red-200 flex items-center justify-center transition-colors disabled:opacity-60"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={coverBusy}
+              onClick={() => coverInputRef.current?.click()}
+              title={isBn ? 'ব্যাকগ্রাউন্ড ছবি পরিবর্তন করুন' : 'Change background image'}
+              aria-label={isBn ? 'ব্যাকগ্রাউন্ড ছবি পরিবর্তন করুন' : 'Change background image'}
+              className="w-8 h-8 rounded-full bg-white border border-slate-200 shadow-md text-slate-700 hover:text-teal-700 hover:border-teal-300 flex items-center justify-center transition-colors disabled:opacity-60"
+            >
+              <Camera className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="px-5 sm:px-7 pb-6">
           {/* Avatar + Top Action Buttons */}
           <div className="flex flex-wrap items-end justify-between gap-3 -mt-12 sm:-mt-14 mb-4">
-            <div className="relative group">
+            <div className="relative group z-10">
               <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden ring-4 ring-white bg-gradient-to-br from-slate-900 via-slate-800 to-teal-800 text-white flex items-center justify-center text-2xl sm:text-3xl font-bold shadow-lg">
                 {user.avatarDataUrl ? (
                   <img
@@ -231,13 +400,13 @@ export function ProfileView({
                 onClick={() => fileInputRef.current?.click()}
                 title={isBn ? 'প্রোফাইল ছবি পরিবর্তন করুন' : 'Change profile photo'}
                 aria-label={isBn ? 'প্রোফাইল ছবি পরিবর্তন করুন' : 'Change profile photo'}
-                className="absolute bottom-0.5 right-0.5 w-8 h-8 rounded-full bg-white border border-slate-200 shadow-md text-slate-700 hover:text-teal-700 hover:border-teal-300 flex items-center justify-center transition-colors"
+                className="absolute bottom-0.5 right-0.5 w-8 h-8 rounded-full bg-white border border-slate-200 shadow-md text-slate-700 hover:text-teal-700 hover:border-teal-300 flex items-center justify-center transition-colors disabled:opacity-60"
               >
                 <Camera className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex items-center gap-2 pt-2">
+            <div className="flex flex-wrap items-center gap-2 pt-2">
               {user.avatarDataUrl && (
                 <button
                   type="button"
@@ -247,6 +416,26 @@ export function ProfileView({
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{isBn ? 'ছবি সরান' : 'Remove photo'}</span>
+                </button>
+              )}
+              {user.isAdmin && onOpenAdminPanel && (
+                <button
+                  type="button"
+                  onClick={onOpenAdminPanel}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
+                  <span>{isBn ? 'অ্যাডমিন প্যানেল' : 'Admin Panel'}</span>
+                </button>
+              )}
+              {onOpenGuidedSetup && (
+                <button
+                  type="button"
+                  onClick={onOpenGuidedSetup}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-teal-700" />
+                  <span>{isBn ? 'ধাপে ধাপে সেটআপ' : 'Guided Setup'}</span>
                 </button>
               )}
               <button
@@ -275,13 +464,21 @@ export function ProfileView({
                   <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                     {user.name}
                   </h1>
+                  {user.verifiedBadge && <VerifiedBadgeTik size="lg" isBn={isBn} />}
                   {user.emailVerified && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>{isBn ? 'ইমেইল ভেরিফায়েড' : 'Verified Email'}</span>
                     </span>
                   )}
                 </div>
+
+                {rolePositionCompany && (
+                  <p className="text-xs sm:text-sm font-semibold text-teal-800 mt-1">
+                    {rolePositionCompany}
+                  </p>
+                )}
+
                 <p className="text-sm text-slate-700 mt-1">
                   {user.headline ||
                     (isBn
@@ -295,16 +492,28 @@ export function ProfileView({
                   <Mail className="w-3.5 h-3.5 text-teal-700" />
                   {user.email}
                 </span>
-                {user.organization && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                    {user.organization}
+                {user.contact && (
+                  <span className="inline-flex items-center gap-1.5 text-slate-600">
+                    <Phone className="w-3.5 h-3.5 text-slate-400" />
+                    {user.contact}
                   </span>
                 )}
                 {user.location && (
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
                     {user.location}
+                  </span>
+                )}
+                {user.classification && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-slate-400" />
+                    {user.classification}
+                  </span>
+                )}
+                {user.contractType && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-slate-400" />
+                    {user.contractType}
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1.5">
@@ -314,7 +523,7 @@ export function ProfileView({
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSaveProfile} className="space-y-3.5 pt-2 border-t border-slate-100">
+            <form onSubmit={handleSaveProfile} className="space-y-4 pt-3 border-t border-slate-100">
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">
@@ -323,7 +532,7 @@ export function ProfileView({
                   <input
                     type="text"
                     required
-                    maxLength={120}
+                    maxLength={USER_PROFILE_LIMITS.NAME_MAX}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
@@ -335,7 +544,7 @@ export function ProfileView({
                   </label>
                   <input
                     type="text"
-                    maxLength={140}
+                    maxLength={USER_PROFILE_LIMITS.HEADLINE_MAX}
                     value={headline}
                     onChange={(e) => setHeadline(e.target.value)}
                     placeholder={
@@ -346,14 +555,93 @@ export function ProfileView({
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">
-                    {isBn ? 'প্রতিষ্ঠান (Organization)' : 'Organization / Company'}
+                    {isBn ? 'কোম্পানি / প্রতিষ্ঠান (Company)' : 'Company / Organization'}
                   </label>
                   <input
                     type="text"
-                    maxLength={100}
+                    maxLength={USER_PROFILE_LIMITS.ORGANIZATION_MAX}
                     value={organization}
                     onChange={(e) => setOrganization(e.target.value)}
-                    placeholder={isBn ? 'আপনার প্রতিষ্ঠানের নাম' : 'Company or University'}
+                    placeholder={isBn ? 'আপনার কোম্পানির নাম' : 'Company or University'}
+                    className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    {isBn ? 'Role (ভূমিকা)' : 'Role'}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={USER_PROFILE_LIMITS.ROLE_TITLE_MAX}
+                    value={roleTitle}
+                    onChange={(e) => setRoleTitle(e.target.value)}
+                    placeholder={isBn ? 'যেমন: Operations Lead' : 'e.g., Operations Lead'}
+                    className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    {isBn ? 'Position (পদবী)' : 'Position'}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={USER_PROFILE_LIMITS.POSITION_MAX}
+                    value={position}
+                    onChange={(e) => setPosition(e.target.value)}
+                    placeholder={isBn ? 'যেমন: Senior Engineer' : 'e.g., Senior Manager'}
+                    className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    {isBn ? 'Classification (শ্রেণিবিন্যাস)' : 'Classification'}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={USER_PROFILE_LIMITS.CLASSIFICATION_MAX}
+                    value={classification}
+                    onChange={(e) => setClassification(e.target.value)}
+                    placeholder={isBn ? 'যেমন: Supply Chain & Logistics' : 'e.g., Supply Chain & Logistics'}
+                    className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    {isBn ? 'Contract ধরন (Contract Type)' : 'Contract Type'}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={USER_PROFILE_LIMITS.CONTRACT_TYPE_MAX}
+                    value={contractType}
+                    onChange={(e) => setContractType(e.target.value)}
+                    placeholder={isBn ? 'যেমন: Full-time / Freelance' : 'e.g., Full-time / Contract'}
+                    className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    {isBn ? 'বয়স (Age)' : 'Age'}
+                  </label>
+                  <input
+                    type="number"
+                    min={USER_PROFILE_LIMITS.AGE_MIN}
+                    max={USER_PROFILE_LIMITS.AGE_MAX}
+                    value={ageInput}
+                    onChange={(e) => setAgeInput(e.target.value)}
+                    placeholder="13 – 120"
+                    className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    {isBn ? 'যোগাযোগ (Contact)' : 'Contact'}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={USER_PROFILE_LIMITS.CONTACT_MAX}
+                    value={contact}
+                    onChange={(e) => setContact(e.target.value)}
+                    placeholder={isBn ? 'ফোন / WhatsApp / Handle' : 'Phone / WhatsApp / Handle'}
                     className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
                   />
                 </div>
@@ -363,7 +651,7 @@ export function ProfileView({
                   </label>
                   <input
                     type="text"
-                    maxLength={100}
+                    maxLength={USER_PROFILE_LIMITS.LOCATION_MAX}
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                     placeholder={isBn ? 'যেমন: ঢাকা, বাংলাদেশ' : 'e.g., Dhaka, Bangladesh'}
@@ -371,13 +659,105 @@ export function ProfileView({
                   />
                 </div>
               </div>
+
+              {/* Skills Edit */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">
+                  {isBn
+                    ? `Skill সমূহ (${skills.length}/${USER_PROFILE_LIMITS.SKILLS_MAX_ITEMS})`
+                    : `Skills (${skills.length}/${USER_PROFILE_LIMITS.SKILLS_MAX_ITEMS})`}
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    maxLength={USER_PROFILE_LIMITS.SKILL_ITEM_MAX}
+                    value={skillDraft}
+                    onChange={(e) => setSkillDraft(e.target.value)}
+                    onKeyDown={handleSkillKeyDown}
+                    placeholder={isBn ? 'নতুন Skill লিখে Enter চাপুন...' : 'Type skill and press Enter...'}
+                    className="flex-1 h-9 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => addSkill(skillDraft)}
+                    className="h-9 rounded-xl text-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{isBn ? 'যোগ' : 'Add'}</span>
+                  </Button>
+                </div>
+                {skills.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {skills.map((sk) => (
+                      <button
+                        key={sk}
+                        type="button"
+                        onClick={() => setSkills((prev) => prev.filter((item) => item !== sk))}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-semibold hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition-colors"
+                      >
+                        <span>{sk}</span>
+                        <X className="w-3 h-3" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Certifications Edit */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">
+                  {isBn
+                    ? `Certification সমূহ (${certifications.length}/${USER_PROFILE_LIMITS.CERTIFICATIONS_MAX_ITEMS})`
+                    : `Certifications (${certifications.length}/${USER_PROFILE_LIMITS.CERTIFICATIONS_MAX_ITEMS})`}
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    maxLength={USER_PROFILE_LIMITS.CERT_ITEM_MAX}
+                    value={certDraft}
+                    onChange={(e) => setCertDraft(e.target.value)}
+                    onKeyDown={handleCertKeyDown}
+                    placeholder={isBn ? 'সার্টিফিকেশন লিখে Enter চাপুন...' : 'Type certification and press Enter...'}
+                    className="flex-1 h-9 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => addCertification(certDraft)}
+                    className="h-9 rounded-xl text-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{isBn ? 'যোগ' : 'Add'}</span>
+                  </Button>
+                </div>
+                {certifications.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {certifications.map((cert) => (
+                      <button
+                        key={cert}
+                        type="button"
+                        onClick={() =>
+                          setCertifications((prev) => prev.filter((item) => item !== cert))
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-medium hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition-colors"
+                      >
+                        <Award className="w-3 h-3 text-teal-700" />
+                        <span>{cert}</span>
+                        <X className="w-3 h-3" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">
                   {isBn ? 'পরিচিতি (About / Bio)' : 'About / Bio'}
                 </label>
                 <textarea
                   rows={3}
-                  maxLength={600}
+                  maxLength={USER_PROFILE_LIMITS.BIO_MAX}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder={
@@ -388,6 +768,7 @@ export function ProfileView({
                   className="w-full p-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
                 />
               </div>
+
               <div className="flex justify-end gap-2">
                 <Button
                   type="button"
@@ -437,6 +818,61 @@ export function ProfileView({
                   ? 'এখনো কোনো পরিচিতি যোগ করা হয়নি। উপরে "প্রোফাইল এডিট" ক্লিক করে আপনার কাজ ও ডোমেইন সম্পর্কে লিখুন।'
                   : 'No bio added yet. Click "Edit Profile" above to share your optimization focus and work.')}
             </p>
+          </Card>
+
+          {/* Expertise, Skills & Certifications Card */}
+          <Card className="bg-white border-slate-200 rounded-2xl p-5 space-y-4 ring-0 shadow-xs">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">
+                {isBn ? 'দক্ষতা ও সার্টিফিকেশন (Skills & Certifications)' : 'Expertise & Credentials'}
+              </h2>
+              {!editing && (
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className="text-xs font-semibold text-teal-700 hover:underline"
+                >
+                  {isBn ? 'এডিট' : 'Edit'}
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                  {isBn ? 'Skill সমূহ' : 'Skills'}
+                </p>
+                {userSkills.length > 0 ? (
+                  <p className="text-xs font-medium text-slate-800 leading-relaxed">
+                    {userSkills.join(' · ')}
+                  </p>
+                ) : (
+                  <p className="text-xs text-slate-400">
+                    {isBn ? 'এখনো কোনো Skill যোগ করা হয়নি।' : 'No skills added yet.'}
+                  </p>
+                )}
+              </div>
+
+              <div className="pt-2 border-t border-slate-100">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-2">
+                  {isBn ? 'Certification সমূহ' : 'Certifications'}
+                </p>
+                {userCerts.length > 0 ? (
+                  <ul className="space-y-1.5">
+                    {userCerts.map((cert) => (
+                      <li key={cert} className="flex items-center gap-2 text-xs text-slate-800">
+                        <Award className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                        <span>{cert}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-slate-400">
+                    {isBn ? 'এখনো কোনো Certification যোগ করা হয়নি।' : 'No certifications added yet.'}
+                  </p>
+                )}
+              </div>
+            </div>
           </Card>
 
           {/* Projects Portfolio Card */}
@@ -491,6 +927,63 @@ export function ProfileView({
 
         {/* Right Side Column */}
         <div className="space-y-4 sm:space-y-5">
+          {/* Professional Details Card */}
+          <Card className="bg-white border-slate-200 rounded-2xl p-5 space-y-3 ring-0 shadow-xs">
+            <div className="flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-teal-700" />
+              <h2 className="text-sm font-bold text-slate-900">
+                {isBn ? 'পেশাগত তথ্য' : 'Professional Details'}
+              </h2>
+            </div>
+            <dl className="space-y-2 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <dt className="text-slate-400 shrink-0">{isBn ? 'কোম্পানি' : 'Company'}</dt>
+                <dd className="text-slate-800 font-medium text-right break-words">
+                  {user.organization || '—'}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <dt className="text-slate-400 shrink-0">Role</dt>
+                <dd className="text-slate-800 font-medium text-right break-words">
+                  {user.roleTitle || '—'}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <dt className="text-slate-400 shrink-0">Position</dt>
+                <dd className="text-slate-800 font-medium text-right break-words">
+                  {user.position || '—'}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <dt className="text-slate-400 shrink-0">Classification</dt>
+                <dd className="text-slate-800 font-medium text-right break-words">
+                  {user.classification || '—'}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <dt className="text-slate-400 shrink-0">Contract</dt>
+                <dd className="text-slate-800 font-medium text-right break-words">
+                  {user.contractType || '—'}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <dt className="text-slate-400 shrink-0 flex items-center gap-1">
+                  <UserCheck className="w-3 h-3" />
+                  <span>{isBn ? 'বয়স (Age)' : 'Age'}</span>
+                </dt>
+                <dd className="text-slate-800 font-mono font-medium text-right">
+                  {typeof user.age === 'number' ? user.age : '—'}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <dt className="text-slate-400 shrink-0">{isBn ? 'যোগাযোগ' : 'Contact'}</dt>
+                <dd className="text-slate-800 font-medium text-right break-all">
+                  {user.contact || '—'}
+                </dd>
+              </div>
+            </dl>
+          </Card>
+
           {/* Workspace Activity Summary */}
           <Card className="bg-white border-slate-200 rounded-2xl p-5 space-y-3 ring-0 shadow-xs">
             <h2 className="text-sm font-bold text-slate-900">
@@ -549,6 +1042,16 @@ export function ProfileView({
                   ? '✓ Google Auth সেশন সুরক্ষা সক্রিয়'
                   : '✓ Google Sign-In protection active'}
               </p>
+              {user.verifiedBadge && (
+                <p className="flex items-center gap-1.5 text-sky-700 font-semibold">
+                  <VerifiedBadgeTik size="sm" isBn={isBn} />
+                  <span>
+                    {isBn
+                      ? 'অ্যাডমিন ভেরিফিকেশন টিক ব্যাজ সক্রিয়'
+                      : 'Admin Verification Badge active'}
+                  </span>
+                </p>
+              )}
             </div>
           </Card>
         </div>

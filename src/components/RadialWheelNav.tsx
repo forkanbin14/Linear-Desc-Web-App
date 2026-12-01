@@ -13,6 +13,7 @@ import {
   Plus,
   RotateCcw,
   RotateCw,
+  ShieldCheck,
   Sliders,
   Sparkles,
   Trash2,
@@ -24,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { useLanguage, type AppCurrency } from '../i18n/LanguageContext.tsx';
 import type { AuthUser, ProjectSummary } from '../shared/types.ts';
 import type { SidebarNavTab } from './Sidebar.tsx';
+import { VerifiedBadgeTik } from './VerifiedBadgeTik.tsx';
 
 interface RadialWheelNavProps {
   open: boolean;
@@ -44,6 +46,7 @@ interface RadialWheelNavProps {
   user?: AuthUser | null;
   onGoogleSignIn?: () => void;
   onOpenProfile?: () => void;
+  onOpenAdminPanel?: () => void;
   onLogout?: () => void;
   onClose: () => void;
 }
@@ -69,6 +72,7 @@ export function RadialWheelNav({
   user,
   onGoogleSignIn,
   onOpenProfile,
+  onOpenAdminPanel,
   onLogout,
   onClose,
 }: RadialWheelNavProps) {
@@ -537,10 +541,28 @@ export function RadialWheelNav({
                         )}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-slate-900 truncate">{user.name}</p>
+                        <div className="flex items-center gap-1 min-w-0">
+                          <p className="text-xs font-semibold text-slate-900 truncate">{user.name}</p>
+                          {user.verifiedBadge && (
+                            <VerifiedBadgeTik size="sm" isBn={lang === 'bn'} />
+                          )}
+                        </div>
                         <p className="text-[10.5px] font-mono text-slate-500 truncate">{user.email}</p>
                       </div>
                     </button>
+                    {user.isAdmin && onOpenAdminPanel && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onOpenAdminPanel();
+                          onClose();
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors shrink-0"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
+                        <span>{lang === 'bn' ? 'অ্যাডমিন' : 'Admin'}</span>
+                      </button>
+                    )}
                     {onLogout && (
                       <button
                         type="button"

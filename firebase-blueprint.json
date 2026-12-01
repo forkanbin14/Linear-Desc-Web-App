@@ -1,0 +1,86 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile linked to Google Sign-In.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the user.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "emailVerified": {
+          "type": "boolean",
+          "description": "Whether the user's Google email is verified."
+        },
+        "headline": {
+          "type": "string",
+          "description": "Professional headline.",
+          "maxLength": 140
+        },
+        "organization": {
+          "type": "string",
+          "description": "Company, team, or university.",
+          "maxLength": 100
+        },
+        "location": {
+          "type": "string",
+          "description": "City or region.",
+          "maxLength": 100
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short biography or optimization focus.",
+          "maxLength": 600
+        },
+        "avatarDataUrl": {
+          "type": "string",
+          "description": "Google profile photo URL or compressed base64 image data URL.",
+          "maxLength": 320000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated or signed in."
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "emailVerified",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profile document owned and readable/writable only by the verified user matching userId."
+    }
+  }
+}

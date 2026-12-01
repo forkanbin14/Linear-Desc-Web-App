@@ -9,6 +9,11 @@ export interface AuthUser {
   name: string;
   email: string;
   emailVerified: boolean;
+  headline?: string;
+  organization?: string;
+  location?: string;
+  bio?: string;
+  avatarDataUrl?: string;
   createdAt: string;
   lastLoginAt: string;
 }

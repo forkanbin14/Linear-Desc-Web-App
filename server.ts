@@ -1,4 +1,3 @@
-import crypto from 'crypto';
 import 'dotenv/config';
 import express, { type Request } from 'express';
 import path from 'path';
@@ -9,7 +8,6 @@ import type {
   AiAutomationResponse,
   AiAutomationStep,
   AssignmentInput,
-  AuthUser,
   BatchSolveItemResult,
   ModelSpec,
   ProjectAnalyzeBuildResponse,
@@ -32,67 +30,18 @@ import {
   planAiAutomation,
   transcribeAudioToText,
 } from './server/ai.ts';
-import {
-  OTP_MAX_ATTEMPTS,
-  OTP_RESEND_COOLDOWN_MS,
-  OTP_TTL_MS,
-  SESSION_TTL_MS,
-  clearSessionCookie,
-  createSignedSessionToken,
-  deliverOtpEmail,
-  extractAuthToken,
-  generateNumericOtp,
-  hashSecret,
-  hashSessionToken,
-  isCookieMutationSafe,
-  isValidEmail,
-  normalizeEmail,
-  setSessionCookie,
-  verifySecret,
-  verifySignedSessionToken,
-} from './server/auth.ts';
+import { verifyFirebaseBearerToken, type VerifiedFirebaseUser } from './server/auth.ts';
 import { buildTemplateWorkbook, exportSolveReportWorkbook, parseExcelToModelSpec } from './server/excel.ts';
 import { defaultSolverAdapter } from './server/solverAdapter.ts';
 import { DEFAULT_SOLVER_PARAMS, platformStore } from './server/store.ts';
 import { solveHungarianAssignment, solveTransportationProblem } from './server/transportationEngine.ts';
 
-function resolveRequestAuth(req: Request): {
-  user: AuthUser;
-  sessionId: string;
-  source: 'bearer' | 'cookie';
-} | null {
-  const { token, source } = extractAuthToken(req);
-  if (!token || !source) return null;
-  const sessionId = verifySignedSessionToken(token);
-  if (!sessionId) return null;
-  const ses = platformStore.getSession(sessionId);
-  if (!ses) return null;
-  const presentedHash = hashSessionToken(token);
-  const a = Buffer.from(presentedHash, 'hex');
-  const b = Buffer.from(ses.tokenHash, 'hex');
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-  const user = platformStore.getUserById(ses.userId);
+async function resolveRequestAuth(req: Request): Promise<{
+  user: VerifiedFirebaseUser;
+} | null> {
+  const user = await verifyFirebaseBearerToken(req);
   if (!user) return null;
-  return { user: platformStore.toPublicUser(user), sessionId, source };
-}
-
-function issueUserSession(req: Request, res: express.Response, userId: string): {
-  user: AuthUser;
-  sessionToken: string;
-} {
-  const storedUser = platformStore.touchUserLogin(userId) ?? platformStore.getUserById(userId)!;
-  const sessionId = platformStore.allocateSessionId();
-  const sessionToken = createSignedSessionToken(sessionId);
-  const now = Date.now();
-  platformStore.saveSession({
-    id: sessionId,
-    tokenHash: hashSessionToken(sessionToken),
-    userId: storedUser.id,
-    createdAt: new Date(now).toISOString(),
-    expiresAt: new Date(now + SESSION_TTL_MS).toISOString(),
-  });
-  setSessionCookie(req, res, sessionToken);
-  return { user: platformStore.toPublicUser(storedUser), sessionToken };
+  return { user };
 }
 
 async function startServer() {
@@ -102,408 +51,21 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '15mb' }));
 
-  // Verify CSRF origin or X-Requested-With header when mutating via cookie auth
-  app.use((req, res, next) => {
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
-      const { source } = extractAuthToken(req);
-      if (source === 'cookie' && !isCookieMutationSafe(req)) {
-        return res.status(403).json({ error: 'Cross-site request rejected.' });
-      }
-    }
-    next();
-  });
-
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, engine: 'HiGHS WASM', service: 'Systonic Linear Desc' });
-  });
-
-  // ── Authentication & Email OTP Endpoints ──────────────────────────────────
-  app.get('/api/auth/session', (req, res) => {
-    const auth = resolveRequestAuth(req);
-    if (!auth) {
-      return res.json({ authenticated: false, user: null });
-    }
-    res.json({ authenticated: true, user: auth.user });
-  });
-
-  app.post('/api/auth/signup/request-otp', async (req, res) => {
-    try {
-      const { name, email, password, language } = req.body as {
-        name?: string;
-        email?: string;
-        password?: string;
-        language?: 'en' | 'bn';
-      };
-      const isBn = language === 'bn';
-      const trimmedName = (name ?? '').trim();
-      const normEmail = normalizeEmail(email ?? '');
-
-      if (trimmedName.length < 2) {
-        return res.status(400).json({
-          error: isBn ? 'অন্তত ২ অক্ষরের পূর্ণ নাম লিখুন।' : 'Please enter your full name (at least 2 characters).',
-        });
-      }
-      if (!isValidEmail(normEmail)) {
-        return res.status(400).json({
-          error: isBn ? 'সঠিক ইমেইল ঠিকানা লিখুন।' : 'Please enter a valid email address.',
-        });
-      }
-      if (!password || password.length < 8) {
-        return res.status(400).json({
-          error: isBn ? 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।' : 'Password must be at least 8 characters long.',
-        });
-      }
-
-      const existingUser = platformStore.getUserByEmail(normEmail);
-      if (existingUser) {
-        return res.status(409).json({
-          error: isBn
-            ? 'এই ইমেইল দিয়ে ইতিমধ্যে অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে সাইন ইন করুন।'
-            : 'An account with this email already exists. Please sign in instead.',
-        });
-      }
-
-      const existingChallenge = platformStore.getOtpChallenge(normEmail, 'signup');
-      if (existingChallenge) {
-        const elapsed = Date.now() - new Date(existingChallenge.lastSentAt).getTime();
-        if (elapsed < OTP_RESEND_COOLDOWN_MS) {
-          const waitSec = Math.ceil((OTP_RESEND_COOLDOWN_MS - elapsed) / 1000);
-          return res.status(429).json({
-            error: isBn
-              ? `নতুন OTP পাঠাতে ${waitSec} সেকেন্ড অপেক্ষা করুন।`
-              : `Please wait ${waitSec}s before requesting a new OTP.`,
-          });
-        }
-      }
-
-      const otp = generateNumericOtp();
-      const nowMs = Date.now();
-      platformStore.upsertOtpChallenge({
-        email: normEmail,
-        purpose: 'signup',
-        otpHash: hashSecret(otp),
-        pendingName: trimmedName,
-        pendingPasswordHash: hashSecret(password),
-        attempts: 0,
-        maxAttempts: OTP_MAX_ATTEMPTS,
-        expiresAt: new Date(nowMs + OTP_TTL_MS).toISOString(),
-        lastSentAt: new Date(nowMs).toISOString(),
-      });
-
-      const delivery = await deliverOtpEmail({
-        to: normEmail,
-        name: trimmedName,
-        otp,
-        purpose: 'signup',
-        language,
-      });
-
-      res.json({
-        sent: true,
-        email: normEmail,
-        expiresInSec: Math.floor(OTP_TTL_MS / 1000),
-        deliveredVia: delivery.deliveredVia,
-        previewMode: delivery.deliveredVia === 'preview',
-        ...(delivery.previewOtp ? { previewOtp: delivery.previewOtp } : {}),
-      });
-    } catch (err) {
-      res.status(500).json({
-        error: err instanceof Error ? err.message : 'Failed to send verification OTP',
-      });
-    }
-  });
-
-  app.post('/api/auth/signup/verify-otp', (req, res) => {
-    try {
-      const { email, otp, language } = req.body as {
-        email?: string;
-        otp?: string;
-        language?: 'en' | 'bn';
-      };
-      const isBn = language === 'bn';
-      const normEmail = normalizeEmail(email ?? '');
-      const cleanOtp = (otp ?? '').trim();
-
-      if (!isValidEmail(normEmail) || !/^\d{6}$/.test(cleanOtp)) {
-        return res.status(400).json({
-          error: isBn ? 'সঠিক ৬ সংখ্যার OTP কোড দিন।' : 'Enter a valid 6-digit OTP code.',
-        });
-      }
-
-      if (platformStore.getUserByEmail(normEmail)) {
-        return res.status(409).json({
-          error: isBn ? 'এই ইমেইলটি ইতিমধ্যে নিবন্ধিত।' : 'Account already registered.',
-        });
-      }
-
-      const challenge = platformStore.getOtpChallenge(normEmail, 'signup');
-      if (!challenge || !challenge.pendingPasswordHash || !challenge.pendingName) {
-        return res.status(400).json({
-          error: isBn
-            ? 'কোনো সক্রিয় OTP পাওয়া যায়নি। আবার OTP পাঠান।'
-            : 'No active signup verification found. Please request a new OTP.',
-        });
-      }
-
-      if (new Date(challenge.expiresAt).getTime() <= Date.now()) {
-        platformStore.deleteOtpChallenge(challenge.id);
-        return res.status(400).json({
-          error: isBn ? 'OTP কোডের মেয়াদ শেষ হয়েছে। নতুন কোড পাঠান।' : 'OTP expired. Request a new code.',
-        });
-      }
-
-      if (challenge.attempts >= challenge.maxAttempts) {
-        platformStore.deleteOtpChallenge(challenge.id);
-        return res.status(429).json({
-          error: isBn
-            ? 'অনেকবার ভুল OTP দেওয়া হয়েছে। নতুন করে OTP নিন।'
-            : 'Too many invalid OTP attempts. Request a fresh code.',
-        });
-      }
-
-      if (!verifySecret(cleanOtp, challenge.otpHash)) {
-        const updated = platformStore.incrementOtpAttempt(challenge.id);
-        const left = Math.max(0, (updated?.maxAttempts ?? OTP_MAX_ATTEMPTS) - (updated?.attempts ?? 1));
-        return res.status(401).json({
-          error: isBn
-            ? `ভুল OTP কোড। আরও ${left} বার চেষ্টা করতে পারবেন।`
-            : `Incorrect OTP code. ${left} attempt(s) remaining.`,
-        });
-      }
-
-      const createdUser = platformStore.createUser({
-        name: challenge.pendingName,
-        email: normEmail,
-        passwordHash: challenge.pendingPasswordHash,
-        emailVerified: true,
-      });
-      platformStore.deleteOtpChallenge(challenge.id);
-
-      const session = issueUserSession(req, res, createdUser.id);
-      res.status(201).json({ authenticated: true, ...session });
-    } catch (err) {
-      res.status(500).json({
-        error: err instanceof Error ? err.message : 'Failed to verify OTP',
-      });
-    }
-  });
-
-  app.post('/api/auth/signin/password', async (req, res) => {
-    try {
-      const { email, password, requireOtp, language } = req.body as {
-        email?: string;
-        password?: string;
-        requireOtp?: boolean;
-        language?: 'en' | 'bn';
-      };
-      const isBn = language === 'bn';
-      const normEmail = normalizeEmail(email ?? '');
-
-      if (!isValidEmail(normEmail) || !password) {
-        return res.status(400).json({
-          error: isBn ? 'ইমেইল ও পাসওয়ার্ড উভয়ই দিন।' : 'Email and password are required.',
-        });
-      }
-
-      const user = platformStore.getUserByEmail(normEmail);
-      if (!user || !verifySecret(password, user.passwordHash)) {
-        return res.status(401).json({
-          error: isBn ? 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।' : 'Invalid email or password.',
-        });
-      }
-
-      if (requireOtp) {
-        const otp = generateNumericOtp();
-        const nowMs = Date.now();
-        platformStore.upsertOtpChallenge({
-          email: normEmail,
-          purpose: 'signin',
-          otpHash: hashSecret(otp),
-          attempts: 0,
-          maxAttempts: OTP_MAX_ATTEMPTS,
-          expiresAt: new Date(nowMs + OTP_TTL_MS).toISOString(),
-          lastSentAt: new Date(nowMs).toISOString(),
-        });
-        const delivery = await deliverOtpEmail({
-          to: normEmail,
-          name: user.name,
-          otp,
-          purpose: 'signin',
-          language,
-        });
-        return res.json({
-          otpRequired: true,
-          email: normEmail,
-          expiresInSec: Math.floor(OTP_TTL_MS / 1000),
-          deliveredVia: delivery.deliveredVia,
-          previewMode: delivery.deliveredVia === 'preview',
-          ...(delivery.previewOtp ? { previewOtp: delivery.previewOtp } : {}),
-        });
-      }
-
-      const session = issueUserSession(req, res, user.id);
-      res.json({ otpRequired: false, authenticated: true, ...session });
-    } catch (err) {
-      res.status(500).json({
-        error: err instanceof Error ? err.message : 'Sign in failed',
-      });
-    }
-  });
-
-  app.post('/api/auth/signin/request-otp', async (req, res) => {
-    try {
-      const { email, language } = req.body as { email?: string; language?: 'en' | 'bn' };
-      const isBn = language === 'bn';
-      const normEmail = normalizeEmail(email ?? '');
-
-      if (!isValidEmail(normEmail)) {
-        return res.status(400).json({
-          error: isBn ? 'সঠিক ইমেইল ঠিকানা লিখুন।' : 'Please enter a valid email address.',
-        });
-      }
-
-      const user = platformStore.getUserByEmail(normEmail);
-      if (!user) {
-        return res.status(404).json({
-          error: isBn
-            ? 'এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি। প্রথমে নতুন অ্যাকাউন্ট তৈরি করুন।'
-            : 'No account found for this email. Please create an account first.',
-        });
-      }
-
-      const existingChallenge = platformStore.getOtpChallenge(normEmail, 'signin');
-      if (existingChallenge) {
-        const elapsed = Date.now() - new Date(existingChallenge.lastSentAt).getTime();
-        if (elapsed < OTP_RESEND_COOLDOWN_MS) {
-          const waitSec = Math.ceil((OTP_RESEND_COOLDOWN_MS - elapsed) / 1000);
-          return res.status(429).json({
-            error: isBn
-              ? `নতুন OTP পাঠাতে ${waitSec} সেকেন্ড অপেক্ষা করুন।`
-              : `Please wait ${waitSec}s before requesting a new OTP.`,
-          });
-        }
-      }
-
-      const otp = generateNumericOtp();
-      const nowMs = Date.now();
-      platformStore.upsertOtpChallenge({
-        email: normEmail,
-        purpose: 'signin',
-        otpHash: hashSecret(otp),
-        attempts: 0,
-        maxAttempts: OTP_MAX_ATTEMPTS,
-        expiresAt: new Date(nowMs + OTP_TTL_MS).toISOString(),
-        lastSentAt: new Date(nowMs).toISOString(),
-      });
-
-      const delivery = await deliverOtpEmail({
-        to: normEmail,
-        name: user.name,
-        otp,
-        purpose: 'signin',
-        language,
-      });
-
-      res.json({
-        sent: true,
-        email: normEmail,
-        expiresInSec: Math.floor(OTP_TTL_MS / 1000),
-        deliveredVia: delivery.deliveredVia,
-        previewMode: delivery.deliveredVia === 'preview',
-        ...(delivery.previewOtp ? { previewOtp: delivery.previewOtp } : {}),
-      });
-    } catch (err) {
-      res.status(500).json({
-        error: err instanceof Error ? err.message : 'Failed to send sign-in OTP',
-      });
-    }
-  });
-
-  app.post('/api/auth/signin/verify-otp', (req, res) => {
-    try {
-      const { email, otp, language } = req.body as {
-        email?: string;
-        otp?: string;
-        language?: 'en' | 'bn';
-      };
-      const isBn = language === 'bn';
-      const normEmail = normalizeEmail(email ?? '');
-      const cleanOtp = (otp ?? '').trim();
-
-      if (!isValidEmail(normEmail) || !/^\d{6}$/.test(cleanOtp)) {
-        return res.status(400).json({
-          error: isBn ? 'সঠিক ৬ সংখ্যার OTP কোড দিন।' : 'Enter a valid 6-digit OTP code.',
-        });
-      }
-
-      const user = platformStore.getUserByEmail(normEmail);
-      if (!user) {
-        return res.status(404).json({
-          error: isBn ? 'অ্যাকাউন্ট পাওয়া যায়নি।' : 'Account not found.',
-        });
-      }
-
-      const challenge = platformStore.getOtpChallenge(normEmail, 'signin');
-      if (!challenge) {
-        return res.status(400).json({
-          error: isBn ? 'সক্রিয় OTP পাওয়া যায়নি। আবার কোড পাঠান।' : 'No active OTP challenge. Request a new code.',
-        });
-      }
-
-      if (new Date(challenge.expiresAt).getTime() <= Date.now()) {
-        platformStore.deleteOtpChallenge(challenge.id);
-        return res.status(400).json({
-          error: isBn ? 'OTP কোডের মেয়াদ শেষ হয়েছে।' : 'OTP expired. Request a new code.',
-        });
-      }
-
-      if (challenge.attempts >= challenge.maxAttempts) {
-        platformStore.deleteOtpChallenge(challenge.id);
-        return res.status(429).json({
-          error: isBn ? 'অনেকবার ভুল OTP দেওয়া হয়েছে।' : 'Too many invalid attempts. Request a new code.',
-        });
-      }
-
-      if (!verifySecret(cleanOtp, challenge.otpHash)) {
-        const updated = platformStore.incrementOtpAttempt(challenge.id);
-        const left = Math.max(0, (updated?.maxAttempts ?? OTP_MAX_ATTEMPTS) - (updated?.attempts ?? 1));
-        return res.status(401).json({
-          error: isBn
-            ? `ভুল OTP কোড। আরও ${left} বার চেষ্টা করতে পারবেন।`
-            : `Incorrect OTP code. ${left} attempt(s) remaining.`,
-        });
-      }
-
-      platformStore.deleteOtpChallenge(challenge.id);
-      const session = issueUserSession(req, res, user.id);
-      res.json({ authenticated: true, ...session });
-    } catch (err) {
-      res.status(500).json({
-        error: err instanceof Error ? err.message : 'Failed to verify sign-in OTP',
-      });
-    }
-  });
-
-  app.post('/api/auth/logout', (req, res) => {
-    const auth = resolveRequestAuth(req);
-    if (auth) {
-      platformStore.deleteSession(auth.sessionId);
-    }
-    clearSessionCookie(req, res);
-    res.json({ ok: true });
   });
 
   app.get('/api/templates', (_req, res) => {
     res.json({ templates: MODEL_TEMPLATES });
   });
 
-  app.get('/api/projects', (req, res) => {
-    const auth = resolveRequestAuth(req);
+  app.get('/api/projects', async (req, res) => {
+    const auth = await resolveRequestAuth(req);
     res.json({ projects: platformStore.listProjects(auth?.user.id ?? null) });
   });
 
-  app.get('/api/projects/:id', (req, res) => {
-    const auth = resolveRequestAuth(req);
+  app.get('/api/projects/:id', async (req, res) => {
+    const auth = await resolveRequestAuth(req);
     const proj = platformStore.getProject(req.params.id);
     if (!proj) return res.status(404).json({ error: 'Project not found' });
     if (!platformStore.canAccessProject(req.params.id, auth?.user.id ?? null)) {
@@ -514,7 +76,7 @@ async function startServer() {
 
   app.post('/api/projects', async (req, res) => {
     try {
-      const auth = resolveRequestAuth(req);
+      const auth = await resolveRequestAuth(req);
       const { name, domain, description, spec, actor, role, actionType, autoSolve, params } = req.body as {
         name: string;
         domain?: string;
@@ -561,8 +123,8 @@ async function startServer() {
     }
   });
 
-  app.delete('/api/projects/:id', (req, res) => {
-    const auth = resolveRequestAuth(req);
+  app.delete('/api/projects/:id', async (req, res) => {
+    const auth = await resolveRequestAuth(req);
     const existing = platformStore.getProject(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Project not found' });
     if (!platformStore.canAccessProject(req.params.id, auth?.user.id ?? null)) {
@@ -592,9 +154,9 @@ async function startServer() {
     res.send(buf);
   });
 
-  app.post('/api/projects/:id/models', (req, res) => {
+  app.post('/api/projects/:id/models', async (req, res) => {
     try {
-      const auth = resolveRequestAuth(req);
+      const auth = await resolveRequestAuth(req);
       if (!platformStore.canAccessProject(req.params.id, auth?.user.id ?? null)) {
         return res.status(403).json({ error: 'Access denied to this project' });
       }
@@ -635,7 +197,7 @@ async function startServer() {
 
   app.post('/api/models/:versionId/solve', async (req, res) => {
     try {
-      const auth = resolveRequestAuth(req);
+      const auth = await resolveRequestAuth(req);
       const ver = platformStore.getVersion(req.params.versionId);
       if (!ver) return res.status(404).json({ error: 'Model version not found' });
       if (!platformStore.canAccessProject(ver.projectId, auth?.user.id ?? null)) {
@@ -668,7 +230,7 @@ async function startServer() {
 
   app.post('/api/models/:versionId/what-if', async (req, res) => {
     try {
-      const auth = resolveRequestAuth(req);
+      const auth = await resolveRequestAuth(req);
       const ver = platformStore.getVersion(req.params.versionId);
       if (!ver) return res.status(404).json({ error: 'Model version not found' });
       if (!platformStore.canAccessProject(ver.projectId, auth?.user.id ?? null)) {
@@ -732,8 +294,8 @@ async function startServer() {
     }
   });
 
-  app.get('/api/runs/:id', (req, res) => {
-    const auth = resolveRequestAuth(req);
+  app.get('/api/runs/:id', async (req, res) => {
+    const auth = await resolveRequestAuth(req);
     const run = platformStore.getRun(req.params.id);
     if (!run) return res.status(404).json({ error: 'Run not found' });
     if (!platformStore.canAccessProject(run.projectId, auth?.user.id ?? null)) {
@@ -742,8 +304,8 @@ async function startServer() {
     res.json({ run });
   });
 
-  app.get('/api/runs/:a/compare/:b', (req, res) => {
-    const auth = resolveRequestAuth(req);
+  app.get('/api/runs/:a/compare/:b', async (req, res) => {
+    const auth = await resolveRequestAuth(req);
     const runA = platformStore.getRun(req.params.a);
     const runB = platformStore.getRun(req.params.b);
     if (!runA || !runB) return res.status(404).json({ error: 'One or both runs not found' });
@@ -758,8 +320,8 @@ async function startServer() {
     res.json({ comparison });
   });
 
-  app.get('/api/runs/:id/export/xlsx', (req, res) => {
-    const auth = resolveRequestAuth(req);
+  app.get('/api/runs/:id/export/xlsx', async (req, res) => {
+    const auth = await resolveRequestAuth(req);
     const run = platformStore.getRun(req.params.id);
     if (!run) return res.status(404).json({ error: 'Run not found' });
     if (!platformStore.canAccessProject(run.projectId, auth?.user.id ?? null)) {
@@ -775,8 +337,8 @@ async function startServer() {
     res.send(buf);
   });
 
-  app.get('/api/models/:versionId/export/xlsx-template', (req, res) => {
-    const auth = resolveRequestAuth(req);
+  app.get('/api/models/:versionId/export/xlsx-template', async (req, res) => {
+    const auth = await resolveRequestAuth(req);
     const ver = platformStore.getVersion(req.params.versionId);
     if (!ver) return res.status(404).json({ error: 'Model version not found' });
     if (!platformStore.canAccessProject(ver.projectId, auth?.user.id ?? null)) {
@@ -819,7 +381,7 @@ async function startServer() {
 
   app.post('/api/ai/explain-run', async (req, res) => {
     try {
-      const auth = resolveRequestAuth(req);
+      const auth = await resolveRequestAuth(req);
       const { runId, language } = req.body as { runId: string; language?: 'en' | 'bn' };
       const run = platformStore.getRun(runId);
       if (!run) return res.status(404).json({ error: 'Run not found' });
@@ -840,7 +402,7 @@ async function startServer() {
 
   app.post('/api/ai/debug-infeasible', async (req, res) => {
     try {
-      const auth = resolveRequestAuth(req);
+      const auth = await resolveRequestAuth(req);
       const { runId, language } = req.body as { runId: string; language?: 'en' | 'bn' };
       const run = platformStore.getRun(runId);
       if (!run) return res.status(404).json({ error: 'Run not found' });
@@ -860,7 +422,7 @@ async function startServer() {
 
   app.post('/api/ai/automate', async (req, res) => {
     try {
-      const auth = resolveRequestAuth(req);
+      const auth = await resolveRequestAuth(req);
       const startedAt = Date.now();
       const { instruction, uiLanguage, uiCurrency, activeProjectId, params } = req.body as {
         instruction: string;
@@ -1293,7 +855,7 @@ async function startServer() {
         },
       ];
 
-      const auth = resolveRequestAuth(req);
+      const auth = await resolveRequestAuth(req);
       const created = platformStore.createProject({
         name: synthesized.spec.name,
         domain: synthesized.spec.domain || 'Custom',
@@ -1362,8 +924,8 @@ async function startServer() {
     }
   });
 
-  app.get('/api/audit-log', (req, res) => {
-    const auth = resolveRequestAuth(req);
+  app.get('/api/audit-log', async (req, res) => {
+    const auth = await resolveRequestAuth(req);
     const entries = platformStore
       .getAuditLog(200)
       .filter((entry) => platformStore.canAccessProject(entry.projectId, auth?.user.id ?? null))

@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Compass, GitCompare, Languages, Layers, LogIn, LogOut, Play, Plus, Share2, Sliders, Sparkles, Truck, UserCheck, X } from 'lucide-react';
+import { Activity, BookOpen, Compass, GitCompare, Languages, Layers, Play, Plus, Share2, Sliders, Sparkles, Truck, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -6,12 +6,12 @@ import { Card } from '@/components/ui/card';
 import { Toaster } from '@/components/ui/sonner';
 import { AiAutopilotConsole, type AiCommandHistoryItem, type ProjectDiscoveryTrigger } from './components/AiAutopilotConsole.tsx';
 import { AiDraftModal } from './components/AiDraftModal.tsx';
-import { AuthModal } from './components/AuthModal.tsx';
 import { BatchAndApiPanel } from './components/BatchAndApiPanel.tsx';
 import { CreateProjectStudio } from './components/CreateProjectStudio.tsx';
 import { IconicPreloader, OrbitalThreeDots } from './components/IconicPreloader.tsx';
 import { ModelBuilder } from './components/ModelBuilder.tsx';
 import { PerformanceMetricsPanel } from './components/PerformanceMetricsPanel.tsx';
+import { ProfileView } from './components/ProfileView.tsx';
 import { RadialWheelNav } from './components/RadialWheelNav.tsx';
 import { ScenarioCompare } from './components/ScenarioCompare.tsx';
 import { SensitivityAndIis } from './components/SensitivityAndIis.tsx';
@@ -20,6 +20,7 @@ import { InitialWorkspaceSkeleton, ProjectDetailSkeleton } from './components/Sk
 import { SolveWorkspace } from './components/SolveWorkspace.tsx';
 import { TemplatesModal } from './components/TemplatesModal.tsx';
 import { TransportationStudio } from './components/TransportationStudio.tsx';
+import { UserAvatarMenu } from './components/UserAvatarMenu.tsx';
 import { useAuth } from './context/AuthContext.tsx';
 import { useLanguage } from './i18n/LanguageContext.tsx';
 import type { ModelTemplate } from './shared/templates.ts';
@@ -54,7 +55,7 @@ const DEFAULT_PARAMS: SolverParams = {
 
 export default function App() {
   const { lang, setLang, toggleLang, currency, toggleCurrency, t } = useLanguage();
-  const { user, openAuthModal, logout, authFetch } = useAuth();
+  const { user, authBusy, signInWithGoogle, logout, authFetch } = useAuth();
   const [booting, setBooting] = useState(true);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
@@ -78,6 +79,8 @@ export default function App() {
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [templatesModalOpen, setTemplatesModalOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [profileViewOpen, setProfileViewOpen] = useState(false);
+  const [profileEditMode, setProfileEditMode] = useState(false);
   const [leftNavOpen, setLeftNavOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [floatingNavOpen, setFloatingNavOpen] = useState(false);
@@ -269,6 +272,7 @@ export default function App() {
     projectsLoaded && (creatingProject || (projects.length === 0 && activeTab === 'builder'));
 
   const handleSelectNavTab = (tabId: NavTab) => {
+    setProfileViewOpen(false);
     setCreatingProject(false);
     setActiveTab(tabId);
     if (tabId === 'compare' && projects.length === 0) {
@@ -277,8 +281,20 @@ export default function App() {
   };
 
   const handleOpenCreator = () => {
+    setProfileViewOpen(false);
     setCreatingProject(true);
     setActiveTab('builder');
+  };
+
+  const handleOpenProfile = (editMode = false) => {
+    setProfileEditMode(editMode);
+    setProfileViewOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLogoutAndCloseProfile = async () => {
+    setProfileViewOpen(false);
+    await logout();
   };
 
   const handleSelectVersion = (verId: string) => {
@@ -678,11 +694,13 @@ export default function App() {
 
   const activeViewKey = isInitialLoading
     ? 'loading-initial'
-    : showCreateStudio
-      ? 'create-studio'
-      : loadingProject && !isStandaloneToolActive && projects.length > 0
-        ? 'loading-project'
-        : `${selectedProjectId ?? 'none'}_${activeTab}_${activeTab === 'compare' ? compareSubTab : ''}`;
+    : profileViewOpen && user
+      ? 'user-profile'
+      : showCreateStudio
+        ? 'create-studio'
+        : loadingProject && !isStandaloneToolActive && projects.length > 0
+          ? 'loading-project'
+          : `${selectedProjectId ?? 'none'}_${activeTab}_${activeTab === 'compare' ? compareSubTab : ''}`;
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -874,34 +892,45 @@ export default function App() {
                   {lang === 'en' ? 'বাংলা' : 'EN'}
                 </motion.button>
 
-                {/* Account Sign In / Profile Pill */}
+                {/* LinkedIn-style Account Avatar Circle (hover card + click to profile) or Google Sign-In */}
                 {user ? (
-                  <div className="hidden sm:inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 bg-slate-100 border border-slate-200 rounded-lg shrink-0">
-                    <UserCheck className="w-3.5 h-3.5 text-teal-700 shrink-0" />
-                    <span className="text-xs font-semibold text-slate-800 max-w-[110px] truncate whitespace-nowrap">
-                      {user.name}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void logout();
-                      }}
-                      title={lang === 'bn' ? 'সাইন আউট' : 'Sign Out'}
-                      aria-label={lang === 'bn' ? 'সাইন আউট' : 'Sign Out'}
-                      className="p-1 rounded-md text-slate-500 hover:text-red-700 hover:bg-white transition-colors"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  <UserAvatarMenu
+                    user={user}
+                    projectCount={projects.length}
+                    onOpenProfile={(editMode) => handleOpenProfile(Boolean(editMode))}
+                    onLogout={() => {
+                      void handleLogoutAndCloseProfile();
+                    }}
+                  />
                 ) : (
                   <motion.button
                     whileTap={{ scale: 0.96 }}
                     type="button"
-                    onClick={() => openAuthModal('signin')}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-800 hover:text-slate-950 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    disabled={authBusy}
+                    onClick={() => {
+                      void signInWithGoogle();
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-800 hover:text-slate-950 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
                   >
-                    <LogIn className="w-3.5 h-3.5 text-teal-700" />
-                    <span>{lang === 'bn' ? 'অ্যাকাউন্ট' : 'Sign In'}</span>
+                    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                      />
+                    </svg>
+                    <span>{lang === 'bn' ? 'Google সাইন ইন' : 'Google Sign In'}</span>
                   </motion.button>
                 )}
 
@@ -1320,9 +1349,12 @@ export default function App() {
             handleExecuteSolve();
           }}
           user={user}
-          onOpenAuth={(mode) => openAuthModal(mode)}
+          onGoogleSignIn={() => {
+            void signInWithGoogle();
+          }}
+          onOpenProfile={() => handleOpenProfile(false)}
           onLogout={() => {
-            void logout();
+            void handleLogoutAndCloseProfile();
           }}
           onClose={() => setLeftNavOpen(false)}
         />
@@ -1396,26 +1428,34 @@ export default function App() {
                   <BookOpen className="w-3.5 h-3.5 text-slate-500" />
                   <span>{t.actions.examples}</span>
                 </button>
-                {user ? (
+                {!user && (
                   <button
                     type="button"
+                    disabled={authBusy}
                     onClick={() => {
-                      void logout();
+                      void signInWithGoogle();
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold bg-white border border-teal-200 rounded-xl text-teal-800 whitespace-nowrap active:scale-95 transition-transform shrink-0"
+                    className="inline-flex items-center gap-1.5 px-2.5 min-h-[38px] text-xs font-semibold bg-white border border-slate-200 rounded-xl text-slate-900 whitespace-nowrap active:scale-95 transition-transform shrink-0 disabled:opacity-60"
                   >
-                    <UserCheck className="w-3.5 h-3.5 text-teal-700" />
-                    <span className="max-w-[90px] truncate">{user.name}</span>
-                    <LogOut className="w-3 h-3 text-slate-400" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('signup')}
-                    className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold bg-slate-900 border border-slate-900 rounded-xl text-white whitespace-nowrap active:scale-95 transition-transform shrink-0"
-                  >
-                    <LogIn className="w-3.5 h-3.5 text-teal-300" />
-                    <span>{lang === 'bn' ? 'সাইন আপ' : 'Sign Up'}</span>
+                    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                      />
+                    </svg>
+                    <span>{lang === 'bn' ? 'Google সাইন ইন' : 'Google Sign In'}</span>
                   </button>
                 )}
               </div>
@@ -1444,6 +1484,22 @@ export default function App() {
                         ? 'Systonic Linear Desc · ওয়ার্কস্পেস লোড হচ্ছে...'
                         : 'Systonic Linear Desc · Initializing Workspace...'
                     }
+                  />
+                ) : profileViewOpen && user ? (
+                  <ProfileView
+                    user={user}
+                    projects={projects}
+                    initialEditMode={profileEditMode}
+                    onBackToWorkspace={() => setProfileViewOpen(false)}
+                    onSelectProject={(id) => {
+                      setProfileViewOpen(false);
+                      setCreatingProject(false);
+                      setSelectedProjectId(id);
+                      setActiveTab('builder');
+                    }}
+                    onLogout={() => {
+                      void handleLogoutAndCloseProfile();
+                    }}
                   />
                 ) : showCreateStudio ? (
                   <CreateProjectStudio
@@ -1697,8 +1753,6 @@ export default function App() {
         spec={draftSpec}
         activeRun={activeRun}
       />
-
-      <AuthModal />
 
       {/* Bottom-Right Animated Framing & Waving Syton AI Chat Bubble */}
       <AiAutopilotConsole

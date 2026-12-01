@@ -8,7 +8,6 @@ import {
   GitCompare,
   Languages,
   Layers,
-  LogIn,
   LogOut,
   Play,
   Plus,
@@ -18,8 +17,6 @@ import {
   Sparkles,
   Trash2,
   Truck,
-  UserCheck,
-  UserPlus,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -45,7 +42,8 @@ interface RadialWheelNavProps {
   onOpenShare: () => void;
   onExecuteSolve: () => void;
   user?: AuthUser | null;
-  onOpenAuth?: (mode: 'signin' | 'signup') => void;
+  onGoogleSignIn?: () => void;
+  onOpenProfile?: () => void;
   onLogout?: () => void;
   onClose: () => void;
 }
@@ -69,7 +67,8 @@ export function RadialWheelNav({
   onOpenShare: _onOpenShare,
   onExecuteSolve,
   user,
-  onOpenAuth,
+  onGoogleSignIn,
+  onOpenProfile,
   onLogout,
   onClose,
 }: RadialWheelNavProps) {
@@ -507,20 +506,41 @@ export function RadialWheelNav({
               </button>
             )}
 
-            {/* Account Bar (Sign In / Create Account / Profile) */}
-            {onOpenAuth && (
+            {/* Account Bar (Google Sign-In Only / Profile) */}
+            {onGoogleSignIn && (
               <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
                 {user ? (
                   <>
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-7 h-7 rounded-full bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
-                        <UserCheck className="w-3.5 h-3.5" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenProfile?.();
+                        onClose();
+                      }}
+                      className="flex items-center gap-2 min-w-0 flex-1 text-left rounded-xl p-1 -ml-1 hover:bg-slate-50 transition-colors"
+                    >
+                      <span className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-slate-900 to-teal-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                        {user.avatarDataUrl ? (
+                          <img
+                            src={user.avatarDataUrl}
+                            alt={user.name}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          user.name
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((w) => w[0]?.toUpperCase() || '')
+                            .join('') || 'U'
+                        )}
                       </span>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-slate-900 truncate">{user.name}</p>
                         <p className="text-[10.5px] font-mono text-slate-500 truncate">{user.email}</p>
                       </div>
-                    </div>
+                    </button>
                     {onLogout && (
                       <button
                         type="button"
@@ -536,30 +556,34 @@ export function RadialWheelNav({
                     )}
                   </>
                 ) : (
-                  <div className="grid grid-cols-2 gap-1.5 w-full">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onOpenAuth('signin');
-                        onClose();
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 h-8 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-semibold transition-colors"
-                    >
-                      <LogIn className="w-3.5 h-3.5 text-teal-700" />
-                      <span>{lang === 'bn' ? 'সাইন ইন' : 'Sign In'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onOpenAuth('signup');
-                        onClose();
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 h-8 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
-                    >
-                      <UserPlus className="w-3.5 h-3.5 text-teal-300" />
-                      <span>{lang === 'bn' ? 'নতুন অ্যাকাউন্ট' : 'Create Account'}</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onGoogleSignIn();
+                    }}
+                    className="inline-flex items-center justify-center gap-2 w-full h-9 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-xs font-semibold transition-colors shadow-2xs"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                      />
+                    </svg>
+                    <span>{lang === 'bn' ? 'Google দিয়ে সাইন ইন করুন' : 'Continue with Google'}</span>
+                  </button>
                 )}
               </div>
             )}

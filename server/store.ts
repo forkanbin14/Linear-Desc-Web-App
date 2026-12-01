@@ -22,6 +22,11 @@ export interface StoredUser {
   email: string;
   passwordHash: string;
   emailVerified: boolean;
+  headline?: string;
+  organization?: string;
+  location?: string;
+  bio?: string;
+  avatarDataUrl?: string;
   createdAt: string;
   lastLoginAt: string;
 }
@@ -160,6 +165,11 @@ class PlatformStore {
       name: u.name,
       email: u.email,
       emailVerified: u.emailVerified,
+      headline: u.headline,
+      organization: u.organization,
+      location: u.location,
+      bio: u.bio,
+      avatarDataUrl: u.avatarDataUrl,
       createdAt: u.createdAt,
       lastLoginAt: u.lastLoginAt,
     };
@@ -237,6 +247,43 @@ class PlatformStore {
     const u = this.state.users[userId];
     if (!u) return null;
     u.lastLoginAt = new Date().toISOString();
+    this.save();
+    return u;
+  }
+
+  updateUserProfile(
+    userId: string,
+    patch: {
+      name?: string;
+      headline?: string;
+      organization?: string;
+      location?: string;
+      bio?: string;
+      avatarDataUrl?: string | null;
+    },
+  ): StoredUser | null {
+    const u = this.state.users[userId];
+    if (!u) return null;
+    if (typeof patch.name === 'string' && patch.name.trim().length >= 2) {
+      u.name = patch.name.trim();
+    }
+    if (typeof patch.headline === 'string') {
+      u.headline = patch.headline.trim() || undefined;
+    }
+    if (typeof patch.organization === 'string') {
+      u.organization = patch.organization.trim() || undefined;
+    }
+    if (typeof patch.location === 'string') {
+      u.location = patch.location.trim() || undefined;
+    }
+    if (typeof patch.bio === 'string') {
+      u.bio = patch.bio.trim() || undefined;
+    }
+    if (patch.avatarDataUrl === null) {
+      u.avatarDataUrl = undefined;
+    } else if (typeof patch.avatarDataUrl === 'string') {
+      u.avatarDataUrl = patch.avatarDataUrl;
+    }
     this.save();
     return u;
   }

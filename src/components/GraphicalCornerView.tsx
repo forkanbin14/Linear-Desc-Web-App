@@ -189,16 +189,16 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
   return (
     <div className="space-y-5">
       {/* LaTeX Mathematical Formulation Card (Capability #7) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <Sigma className="w-4 h-4 text-teal-700" />
-          <h3 className="text-sm font-semibold text-slate-900">LaTeX Mathematical Formulation</h3>
+          <Sigma className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">LaTeX Mathematical Formulation</h3>
         </div>
-        <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 sm:p-4 space-y-2.5 overflow-x-auto text-sm text-slate-900">
+        <div className="bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-lg p-3 sm:p-4 space-y-2.5 overflow-x-auto text-sm text-slate-900 dark:text-slate-100">
           <div>
             <LatexBlock math={latex.objectiveLatex} />
           </div>
-          <div className="text-xs text-slate-500 font-medium pt-1">Subject to:</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400 font-medium pt-1">Subject to:</div>
           <div className="pl-3 space-y-1.5">
             {latex.constraintsLatex.map((cTex, idx) => (
               <div key={idx}>
@@ -207,7 +207,7 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
             ))}
           </div>
           {latex.boundsLatex && (
-            <div className="pt-1 border-t border-slate-200/70">
+            <div className="pt-1 border-t border-slate-200/70 dark:border-slate-800">
               <LatexBlock math={latex.boundsLatex} />
             </div>
           )}
@@ -221,40 +221,40 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
 
       {/* Interactive 2D Corner Point Graph & Table (LP-02 .. LP-07) */}
       {spec.variables.length >= 2 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Graphical Method, Feasible Region &amp; Corner Points (LP-02 to LP-07)
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Inspect boundary lines, axis intercepts, bounded/unbounded feasible polygon, and evaluated corner vertices V1..Vk.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs">
               {cornerAnalysis && (
-                <span className="font-mono font-semibold text-slate-800">
+                <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
                   Region: {cornerAnalysis.regionStatus.toUpperCase()}
                 </span>
               )}
-              <label className="flex items-center gap-1 text-slate-600">
+              <label className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
                 <span>X:</span>
                 <select
                   value={safeX}
                   onChange={(e) => setVarX(e.target.value)}
-                  className="px-2 py-1.5 sm:py-1 font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900"
+                  className="px-2 py-1.5 sm:py-1 font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100"
                 >
                   {validVars.map((v) => (
                     <option key={v} value={v}>{v}</option>
                   ))}
                 </select>
               </label>
-              <label className="flex items-center gap-1 text-slate-600">
+              <label className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
                 <span>Y:</span>
                 <select
                   value={safeY}
                   onChange={(e) => setVarY(e.target.value)}
-                  className="px-2 py-1.5 sm:py-1 font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900"
+                  className="px-2 py-1.5 sm:py-1 font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100"
                 >
                   {validVars.map((v) => (
                     <option key={v} value={v}>{v}</option>
@@ -265,8 +265,8 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
           </div>
 
           {cornerAnalysis?.multipleOptimal && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 text-xs text-amber-900 flex items-center gap-2">
-              <Layers className="w-4 h-4 text-amber-700 shrink-0" />
+            <div className="bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-lg px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-center gap-2">
+              <Layers className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
               <span>
                 <strong>Multiple Optimal Solutions Detected:</strong> The objective contour coincides with a constraint edge between vertices{' '}
                 {cornerAnalysis.optimalVertices.map((v) => `V${v.id} (${v.x}, ${v.y})`).join(' and ')}.
@@ -277,7 +277,7 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
           {cornerAnalysis && geometry && safeX !== safeY && (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
               {/* Graph Canvas */}
-              <div className="xl:col-span-7 border border-slate-200 rounded-lg bg-slate-50/40 p-1.5 sm:p-2 overflow-hidden">
+              <div className="xl:col-span-7 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50/40 dark:bg-slate-950/60 p-1.5 sm:p-2 overflow-hidden">
                 <svg viewBox={`0 0 ${W} ${H}`} className="w-full aspect-[600/330] max-h-[330px]">
                   <defs>
                     <clipPath id="corner-plot-clip">
@@ -289,8 +289,7 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
                     y={padT}
                     width={W - padL - padR}
                     height={H - padT - padB}
-                    fill="#ffffff"
-                    stroke="#e2e8f0"
+                    className="fill-white dark:fill-slate-900 stroke-slate-200 dark:stroke-slate-700"
                   />
 
                   <g clipPath="url(#corner-plot-clip)">
@@ -298,7 +297,7 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
                     {(() => {
                       const o = toPx(0, 0);
                       return (
-                        <g stroke="#cbd5e1" strokeWidth="1">
+                        <g className="stroke-slate-300 dark:stroke-slate-700" strokeWidth="1">
                           <line x1={padL} y1={o.py} x2={W - padR} y2={o.py} />
                           <line x1={o.px} y1={padT} x2={o.px} y2={H - padB} />
                         </g>
@@ -366,7 +365,7 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
                           <text
                             x={Math.min(W - padR - 55, px + 7)}
                             y={Math.max(padT + 12, py - 6)}
-                            className={`text-[10px] font-mono ${v.isOptimal ? 'fill-teal-800 font-bold' : 'fill-slate-700'}`}
+                            className={`text-[10px] font-mono ${v.isOptimal ? 'fill-teal-800 dark:fill-teal-300 font-bold' : 'fill-slate-700 dark:fill-slate-300'}`}
                           >
                             V{v.id} ({fmtNum(v.x, 1)}, {fmtNum(v.y, 1)})
                           </text>
@@ -375,19 +374,19 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
                     })}
                   </g>
 
-                  <text x={padL} y={H - padB + 14} className="fill-slate-500 text-[10px] font-mono">
+                  <text x={padL} y={H - padB + 14} className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono">
                     {fmtNum(geometry.xMin, 1)}
                   </text>
-                  <text x={W - padR} y={H - padB + 14} textAnchor="end" className="fill-slate-500 text-[10px] font-mono">
+                  <text x={W - padR} y={H - padB + 14} textAnchor="end" className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono">
                     {fmtNum(geometry.xMax, 1)}
                   </text>
-                  <text x={(padL + W - padR) / 2} y={H - 8} textAnchor="middle" className="fill-slate-800 text-[11px] font-mono font-semibold">
+                  <text x={(padL + W - padR) / 2} y={H - 8} textAnchor="middle" className="fill-slate-800 dark:fill-slate-200 text-[11px] font-mono font-semibold">
                     {safeX}
                   </text>
-                  <text x={padL - 6} y={H - padB} textAnchor="end" className="fill-slate-500 text-[10px] font-mono">
+                  <text x={padL - 6} y={H - padB} textAnchor="end" className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono">
                     {fmtNum(geometry.yMin, 1)}
                   </text>
-                  <text x={padL - 6} y={padT + 8} textAnchor="end" className="fill-slate-500 text-[10px] font-mono">
+                  <text x={padL - 6} y={padT + 8} textAnchor="end" className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono">
                     {fmtNum(geometry.yMax, 1)}
                   </text>
                   <text
@@ -395,7 +394,7 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
                     y={(padT + H - padB) / 2}
                     textAnchor="middle"
                     transform={`rotate(-90, 14, ${(padT + H - padB) / 2})`}
-                    className="fill-slate-800 text-[11px] font-mono font-semibold"
+                    className="fill-slate-800 dark:fill-slate-200 text-[11px] font-mono font-semibold"
                   >
                     {safeY}
                   </text>
@@ -403,42 +402,42 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
               </div>
 
               {/* Corner Points Evaluation Table */}
-              <div className="xl:col-span-5 border border-slate-200 rounded-lg overflow-hidden">
-                <div className="bg-slate-50 px-3 py-2 border-b border-slate-200 text-xs font-semibold text-slate-800">
+              <div className="xl:col-span-5 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+                <div className="bg-slate-50 dark:bg-slate-800/70 px-3 py-2 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100">
                   Corner Point Method Table ({cornerAnalysis.feasibleVertices.length} Vertices)
                 </div>
                 <div className="max-h-72 overflow-y-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 text-slate-500 bg-white">
+                      <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900">
                         <th className="py-2 px-2.5">Vertex</th>
                         <th className="py-2 px-2.5 font-mono">({safeX}, {safeY})</th>
                         <th className="py-2 px-2.5 text-right font-mono">Z Value</th>
                         <th className="py-2 px-2.5">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {cornerAnalysis.feasibleVertices.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="py-6 text-center text-slate-400">
+                          <td colSpan={4} className="py-6 text-center text-slate-400 dark:text-slate-500">
                             No feasible corner points in this 2D slice.
                           </td>
                         </tr>
                       ) : (
                         cornerAnalysis.feasibleVertices.map((v) => (
-                          <tr key={v.id} className={v.isOptimal ? 'bg-teal-50/70 font-medium' : ''}>
-                            <td className="py-2 px-2.5 font-mono text-slate-900">V{v.id}</td>
-                            <td className="py-2 px-2.5 font-mono tabular-nums text-slate-700">
+                          <tr key={v.id} className={v.isOptimal ? 'bg-teal-50/70 dark:bg-teal-950/50 font-medium' : ''}>
+                            <td className="py-2 px-2.5 font-mono text-slate-900 dark:text-slate-100">V{v.id}</td>
+                            <td className="py-2 px-2.5 font-mono tabular-nums text-slate-700 dark:text-slate-300">
                               ({fmtNum(v.x, 3)}, {fmtNum(v.y, 3)})
                             </td>
-                            <td className="py-2 px-2.5 text-right font-mono tabular-nums text-slate-900">
+                            <td className="py-2 px-2.5 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100">
                               {fmtNum(v.objectiveValue, 4)}
                             </td>
                             <td className="py-2 px-2.5">
                               {v.isOptimal ? (
-                                <span className="text-teal-800 font-semibold">Optimal ({spec.objective.sense.toUpperCase()})</span>
+                                <span className="text-teal-800 dark:text-teal-300 font-semibold">Optimal ({spec.objective.sense.toUpperCase()})</span>
                               ) : (
-                                <span className="text-slate-400">Feasible</span>
+                                <span className="text-slate-400 dark:text-slate-500">Feasible</span>
                               )}
                             </td>
                           </tr>
@@ -453,18 +452,18 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
 
           {/* Step-by-Step Pedagogical Solution (Capability #2) */}
           {cornerAnalysis && cornerAnalysis.steps.length > 0 && (
-            <div className="border-t border-slate-200 pt-4 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
-                <ListChecks className="w-4 h-4 text-teal-700" />
+            <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                <ListChecks className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                 Step-by-Step Mathematical Solution
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {cornerAnalysis.steps.map((s) => (
-                  <div key={s.stepNumber} className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
-                    <div className="text-xs font-semibold text-slate-900">
+                  <div key={s.stepNumber} className="p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-lg space-y-1">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                       Step {s.stepNumber}: {s.title}
                     </div>
-                    <pre className="text-[11px] font-mono text-slate-700 whitespace-pre-wrap leading-relaxed">
+                    <pre className="text-[11px] font-mono text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
                       {s.body}
                     </pre>
                   </div>
@@ -477,11 +476,11 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
 
       {/* Explicit LHS = RHS Verification Table (Capability #4) */}
       {verificationRows.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">LHS = RHS Substituted Verification</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">LHS = RHS Substituted Verification</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Evaluates every constraint using the exact solved decision vector x* to verify feasibility and binding equality.
               </p>
             </div>
@@ -489,7 +488,7 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                   <th className="py-2.5 px-3">Constraint</th>
                   <th className="py-2.5 px-3">Substituted LHS Expression</th>
                   <th className="py-2.5 px-3 text-right">Evaluated LHS</th>
@@ -499,31 +498,31 @@ export function GraphicalCornerView({ spec, result }: GraphicalCornerViewProps) 
                   <th className="py-2.5 px-3">Verification</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {verificationRows.map((row) => (
-                  <tr key={row.name} className="hover:bg-slate-50/70">
-                    <td className="py-2 px-3 font-mono font-medium text-slate-900">{row.name}</td>
-                    <td className="py-2 px-3 font-mono text-slate-600 max-w-sm truncate" title={row.expression}>
+                  <tr key={row.name} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td className="py-2 px-3 font-mono font-medium text-slate-900 dark:text-slate-100">{row.name}</td>
+                    <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400 max-w-sm truncate" title={row.expression}>
                       {row.expression}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono font-semibold tabular-nums text-slate-900">
+                    <td className="py-2 px-3 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                       {fmtNum(row.lhs, 4)}
                     </td>
-                    <td className="py-2 px-3 text-center font-mono text-slate-700">{row.sense}</td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-900">
+                    <td className="py-2 px-3 text-center font-mono text-slate-700 dark:text-slate-300">{row.sense}</td>
+                    <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100">
                       {fmtNum(row.rhs, 4)}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-600">
+                    <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
                       {fmtNum(row.slack, 4)}
                     </td>
                     <td className="py-2 px-3">
                       {row.verified ? (
-                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           {row.binding ? 'Verified (LHS = RHS)' : 'Verified'}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 font-medium text-red-700">
+                        <span className="inline-flex items-center gap-1 font-medium text-red-700 dark:text-red-400">
                           <XCircle className="w-3.5 h-3.5" />
                           Violated
                         </span>

@@ -21,7 +21,7 @@ export function LatexBlock({ math, displayMode = false, className = '' }: LatexB
   }, [math, displayMode]);
 
   if (!html) {
-    return <code className={`font-mono text-xs text-slate-800 ${className}`}>{math}</code>;
+    return <code className={`font-mono text-xs text-slate-800 dark:text-slate-200 ${className}`}>{math}</code>;
   }
 
   return (

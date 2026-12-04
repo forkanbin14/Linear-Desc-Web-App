@@ -153,15 +153,15 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
   return (
     <div className="space-y-6">
       {/* SECTION 1: INTERACTIVE WHAT-IF PARAMETRIC SWEEP */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-start sm:items-center gap-2.5">
-            <LineChart className="w-4 h-4 text-teal-700 mt-0.5 sm:mt-0 shrink-0" />
+            <LineChart className="w-4 h-4 text-teal-700 dark:text-teal-400 mt-0.5 sm:mt-0 shrink-0" />
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 What-If Parametric Sensitivity Sweep
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Vary a constraint capacity (RHS) or objective coefficient across multiple solves to trace optimal objective curves and bottleneck shifts.
               </p>
             </div>
@@ -177,9 +177,9 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
           </button>
         </div>
 
-        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-5 gap-3 text-xs pt-2 border-t border-slate-100">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-5 gap-3 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
           <label className="block">
-            <span className="text-slate-500 font-medium">Parameter Axis</span>
+            <span className="text-slate-500 dark:text-slate-400 font-medium">Parameter Axis</span>
             <select
               value={targetType}
               onChange={(e) => {
@@ -191,7 +191,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
                     : (spec.variables[0]?.name ?? ''),
                 );
               }}
-              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             >
               <option value="constraint_rhs">Constraint RHS Limit</option>
               <option value="objective_coef">Objective Coefficient</option>
@@ -199,11 +199,11 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
           </label>
 
           <label className="block">
-            <span className="text-slate-500 font-medium">Target Item</span>
+            <span className="text-slate-500 dark:text-slate-400 font-medium">Target Item</span>
             <select
               value={targetName}
               onChange={(e) => setTargetName(e.target.value)}
-              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             >
               {targetType === 'constraint_rhs'
                 ? spec.constraints.map((c) => (
@@ -220,42 +220,42 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
           </label>
 
           <label className="block">
-            <span className="text-slate-500 font-medium">Min Value</span>
+            <span className="text-slate-500 dark:text-slate-400 font-medium">Min Value</span>
             <input
               type="number"
               step="any"
               value={minVal}
               onChange={(e) => setMinVal(Number(e.target.value) || 0)}
-              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             />
           </label>
 
           <label className="block">
-            <span className="text-slate-500 font-medium">Max Value</span>
+            <span className="text-slate-500 dark:text-slate-400 font-medium">Max Value</span>
             <input
               type="number"
               step="any"
               value={maxVal}
               onChange={(e) => setMaxVal(Number(e.target.value) || 0)}
-              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             />
           </label>
 
           <label className="block">
-            <span className="text-slate-500 font-medium">Sample Steps</span>
+            <span className="text-slate-500 dark:text-slate-400 font-medium">Sample Steps</span>
             <input
               type="number"
               min={3}
               max={15}
               value={steps}
               onChange={(e) => setSteps(Math.min(15, Math.max(3, Number(e.target.value) || 7)))}
-              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+              className="mt-1 w-full px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
             />
           </label>
         </div>
 
         {sweepError && (
-          <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          <div className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
             {sweepError}
           </div>
         )}
@@ -263,7 +263,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
         {sweepPoints.length > 0 && (
           <div className="space-y-4 pt-2">
             {validPts.length >= 2 && (
-              <div className="border border-slate-200 rounded-lg p-2 sm:p-3 bg-slate-50/40 overflow-x-auto">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-2 sm:p-3 bg-slate-50/40 dark:bg-slate-950/60 overflow-x-auto">
                 <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full min-w-[340px] max-w-3xl aspect-[680/210] max-h-[220px] mx-auto">
                   {/* Horizontal grid lines */}
                   {[0, 0.5, 1].map((t) => {
@@ -271,12 +271,12 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
                     const labelVal = minObj + t * objRange;
                     return (
                       <g key={t}>
-                        <line x1={padL} y1={y} x2={chartW - padR} y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                        <line x1={padL} y1={y} x2={chartW - padR} y2={y} className="stroke-slate-200 dark:stroke-slate-800" strokeWidth="1" />
                         <text
                           x={padL - 8}
                           y={y + 4}
                           textAnchor="end"
-                          className="fill-slate-500 text-[10px] font-mono"
+                          className="fill-slate-500 dark:fill-slate-400 text-[10px] font-mono"
                         >
                           {fmtNum(labelVal, 2)}
                         </text>
@@ -286,7 +286,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
 
                   <polyline
                     fill="none"
-                    stroke="#0f766e"
+                    stroke="#0d9488"
                     strokeWidth="2.5"
                     strokeLinejoin="round"
                     points={polylineStr}
@@ -311,7 +311,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
                         x={c.x}
                         y={chartH - 10}
                         textAnchor="middle"
-                        className="fill-slate-600 text-[10px] font-mono"
+                        className="fill-slate-600 dark:fill-slate-400 text-[10px] font-mono"
                       >
                         {fmtNum(c.point.paramValue, 2)}
                       </text>
@@ -319,14 +319,14 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
                   ))}
                 </svg>
                 {hoveredPtIdx !== null && svgCoords[hoveredPtIdx] && (
-                  <div className="mt-2 px-3 py-1.5 bg-white border border-slate-200 rounded-md text-xs font-mono text-slate-700 flex flex-wrap items-center justify-between gap-2">
+                  <div className="mt-2 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md text-xs font-mono text-slate-700 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2">
                     <span>
                       {targetName} = <strong>{fmtNum(svgCoords[hoveredPtIdx].point.paramValue, 4)}</strong>
                     </span>
                     <span>
-                      Objective: <strong className="text-teal-800">{fmtNum(svgCoords[hoveredPtIdx].point.objective, 4)}</strong>
+                      Objective: <strong className="text-teal-800 dark:text-teal-300">{fmtNum(svgCoords[hoveredPtIdx].point.objective, 4)}</strong>
                     </span>
-                    <span className="text-slate-500">
+                    <span className="text-slate-500 dark:text-slate-400">
                       Binding: {svgCoords[hoveredPtIdx].point.bindingConstraints.join(', ') || 'None'}
                     </span>
                   </div>
@@ -334,35 +334,35 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
               </div>
             )}
 
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                  <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                     <th className="py-2 px-3 font-mono">{targetName}</th>
                     <th className="py-2 px-3">Status</th>
                     <th className="py-2 px-3 text-right">Optimal Objective</th>
                     <th className="py-2 px-3">Binding Constraints</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {sweepPoints.map((pt, idx) => (
                     <tr key={idx}>
-                      <td className="py-2 px-3 font-mono font-medium tabular-nums text-slate-900">
+                      <td className="py-2 px-3 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
                         {fmtNum(pt.paramValue, 4)}
                       </td>
                       <td className="py-2 px-3">
                         <span
                           className={`font-medium capitalize ${
-                            pt.status === 'optimal' ? 'text-emerald-700' : 'text-red-700'
+                            pt.status === 'optimal' ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'
                           }`}
                         >
                           {pt.status}
                         </span>
                       </td>
-                      <td className="py-2 px-3 text-right font-mono font-semibold tabular-nums text-slate-900">
+                      <td className="py-2 px-3 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                         {pt.objective !== null ? fmtNum(pt.objective, 4) : '—'}
                       </td>
-                      <td className="py-2 px-3 font-mono text-slate-600">
+                      <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
                         {pt.bindingConstraints.length > 0 ? pt.bindingConstraints.join(', ') : '—'}
                       </td>
                     </tr>
@@ -375,13 +375,13 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
       </div>
 
       {/* SECTION 2: SIDE-BY-SIDE SCENARIO COMPARISON */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-start sm:items-center gap-2.5">
-            <ArrowRightLeft className="w-4 h-4 text-slate-600 mt-0.5 sm:mt-0 shrink-0" />
+            <ArrowRightLeft className="w-4 h-4 text-slate-600 dark:text-slate-400 mt-0.5 sm:mt-0 shrink-0" />
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Side-by-Side Scenario Comparison</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Side-by-Side Scenario Comparison</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Compare two historical runs across versions or solver settings to audit allocation and shadow-price deltas.
               </p>
             </div>
@@ -392,7 +392,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
               <select
                 value={runAId}
                 onChange={(e) => setRunAId(e.target.value)}
-                className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg truncate"
+                className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg truncate"
               >
                 {runs.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -400,11 +400,11 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
                   </option>
                 ))}
               </select>
-              <span className="text-slate-400 text-center hidden sm:inline">vs</span>
+              <span className="text-slate-400 dark:text-slate-500 text-center hidden sm:inline">vs</span>
               <select
                 value={runBId}
                 onChange={(e) => setRunBId(e.target.value)}
-                className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 border border-slate-200 rounded-lg truncate"
+                className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg truncate"
               >
                 {runs.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -417,7 +417,7 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
         </div>
 
         {runs.length < 2 && (
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600">
+          <div className="p-4 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-600 dark:text-slate-400">
             This project currently has {runs.length} recorded run. Commit an edit (or adjust constraints) and execute a second solve to compare scenarios side-by-side.
           </div>
         )}
@@ -425,27 +425,27 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
         {!comparing && comparison && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <div className="text-xs text-slate-500">Baseline Objective (v{comparison.runA.versionNumber})</div>
-                <div className="mt-1 text-lg font-mono font-semibold tabular-nums text-slate-900">
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-lg">
+                <div className="text-xs text-slate-500 dark:text-slate-400">Baseline Objective (v{comparison.runA.versionNumber})</div>
+                <div className="mt-1 text-lg font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                   {comparison.runA.result.objective !== null ? fmtNum(comparison.runA.result.objective, 4) : comparison.runA.result.status}
                 </div>
               </div>
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <div className="text-xs text-slate-500">Scenario Objective (v{comparison.runB.versionNumber})</div>
-                <div className="mt-1 text-lg font-mono font-semibold tabular-nums text-slate-900">
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-lg">
+                <div className="text-xs text-slate-500 dark:text-slate-400">Scenario Objective (v{comparison.runB.versionNumber})</div>
+                <div className="mt-1 text-lg font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                   {comparison.runB.result.objective !== null ? fmtNum(comparison.runB.result.objective, 4) : comparison.runB.result.status}
                 </div>
               </div>
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <div className="text-xs text-slate-500">Objective Delta (B − A)</div>
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-lg">
+                <div className="text-xs text-slate-500 dark:text-slate-400">Objective Delta (B − A)</div>
                 <div
                   className={`mt-1 text-lg font-mono font-semibold tabular-nums ${
                     (comparison.objectiveDelta ?? 0) > 0
-                      ? 'text-emerald-700'
+                      ? 'text-emerald-700 dark:text-emerald-400'
                       : (comparison.objectiveDelta ?? 0) < 0
-                        ? 'text-red-700'
-                        : 'text-slate-700'
+                        ? 'text-red-700 dark:text-red-400'
+                        : 'text-slate-700 dark:text-slate-300'
                   }`}
                 >
                   {comparison.objectiveDelta !== null
@@ -459,33 +459,33 @@ export function ScenarioCompare({ spec, versionId, runs, externalWhatIf }: Scena
 
             <ScenarioCompareBarChart deltas={comparison.variableDeltas} />
 
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                  <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                     <th className="py-2 px-3">Decision Variable</th>
                     <th className="py-2 px-3 text-right">Baseline Value</th>
                     <th className="py-2 px-3 text-right">Scenario Value</th>
                     <th className="py-2 px-3 text-right">Allocation Delta</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {comparison.variableDeltas.map((row) => (
                     <tr key={row.name}>
-                      <td className="py-2 px-3 font-mono font-medium text-slate-900">{row.name}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                      <td className="py-2 px-3 font-mono font-medium text-slate-900 dark:text-slate-100">{row.name}</td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                         {fmtNum(row.valueA, 4)}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                         {fmtNum(row.valueB, 4)}
                       </td>
                       <td
                         className={`py-2 px-3 text-right font-mono font-semibold tabular-nums ${
                           (row.delta ?? 0) > 1e-6
-                            ? 'text-emerald-700'
+                            ? 'text-emerald-700 dark:text-emerald-400'
                             : (row.delta ?? 0) < -1e-6
-                              ? 'text-red-700'
-                              : 'text-slate-400'
+                              ? 'text-red-700 dark:text-red-400'
+                              : 'text-slate-400 dark:text-slate-500'
                         }`}
                       >
                         {row.delta !== null ? `${row.delta > 0 ? '+' : ''}${fmtNum(row.delta, 4)}` : '—'}

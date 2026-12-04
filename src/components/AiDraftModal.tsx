@@ -59,16 +59,16 @@ export function AiDraftModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/55 sm:backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
-      <div className="bg-white border border-slate-200 rounded-2xl sm:rounded-xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden shadow-xl">
-        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+    <div className="fixed inset-0 z-50 bg-slate-950/60 sm:backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl sm:rounded-xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden shadow-xl">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Sparkles className="w-4 h-4 text-teal-700 shrink-0" />
+            <Sparkles className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-slate-900 truncate">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                 Natural Language → Validated Model Spec
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 AI drafts are schema-validated and require explicit human confirmation before entering the solver.
               </p>
             </div>
@@ -76,7 +76,7 @@ export function AiDraftModal({
           <button
             type="button"
             onClick={onClose}
-            className="group p-2 sm:p-1.5 text-slate-400 hover:text-slate-700 rounded-lg shrink-0"
+            className="group p-2 sm:p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg shrink-0"
           >
             <X className="w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
           </button>
@@ -85,7 +85,7 @@ export function AiDraftModal({
         <div className="flex-1 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-slate-700">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Describe Problem (English, Bengali, or Banglish)
               </label>
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -94,7 +94,7 @@ export function AiDraftModal({
                     key={idx}
                     type="button"
                     onClick={() => setPrompt(ex)}
-                    className="px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md"
+                    className="px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md"
                   >
                     Example {idx + 1}
                   </button>
@@ -106,16 +106,16 @@ export function AiDraftModal({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="e.g., Budget 10 lakh, 3ta project-er majhe max return, risk limit 20%..."
-              className="w-full p-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
+              className="w-full p-3 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-teal-600"
             />
             <div className="flex justify-end">
               <button
                 type="button"
                 disabled={loading || !prompt.trim()}
                 onClick={generateDraft}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-slate-900 dark:bg-teal-700 hover:bg-slate-800 dark:hover:bg-teal-600 disabled:opacity-50 rounded-lg transition-colors"
               >
-                <Sparkles className="w-3.5 h-3.5 text-teal-400" />
+                <Sparkles className="w-3.5 h-3.5 text-teal-400 dark:text-teal-100" />
                 {loading ? 'Formulating & Validating Spec...' : 'Generate Draft Spec'}
               </button>
             </div>
@@ -124,47 +124,47 @@ export function AiDraftModal({
           {loading && <AiTextSkeleton />}
 
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2">
+            <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 rounded-lg text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {!loading && draft && (
-            <div className="space-y-4 pt-3 border-t border-slate-200">
+            <div className="space-y-4 pt-3 border-t border-slate-200 dark:border-slate-800">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-sm font-semibold text-slate-900">{draft.spec.name}</div>
-                  <div className="text-xs text-slate-500">{draft.spec.description}</div>
+                  <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">{draft.spec.name}</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{draft.spec.description}</div>
                 </div>
                 {draft.validation.valid ? (
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                     <CheckCircle2 className="w-4 h-4" />
                     Schema Valid ({draft.validation.problemClass})
                   </span>
                 ) : (
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-red-700">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-red-700 dark:text-red-400">
                     <AlertTriangle className="w-4 h-4" />
                     Schema Issues ({draft.validation.issues.length})
                   </span>
                 )}
               </div>
 
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700">
-                <strong className="text-slate-900">Modeling Assumptions: </strong>
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-700 dark:text-slate-300">
+                <strong className="text-slate-900 dark:text-slate-100">Modeling Assumptions: </strong>
                 {draft.modelingNotes}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div className="border border-slate-200 rounded-lg overflow-hidden">
-                  <div className="bg-slate-50 px-3 py-2 font-semibold text-slate-700 border-b border-slate-200">
+                <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+                  <div className="bg-slate-50 dark:bg-slate-800/80 px-3 py-2 font-semibold text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
                     Variables ({draft.spec.variables.length})
                   </div>
-                  <div className="divide-y divide-slate-100 max-h-48 overflow-y-auto">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-48 overflow-y-auto">
                     {draft.spec.variables.map((v) => (
                       <div key={v.name} className="px-3 py-1.5 flex items-center justify-between font-mono">
-                        <span className="text-slate-900">{v.name} ({v.type})</span>
-                        <span className="text-slate-500">
+                        <span className="text-slate-900 dark:text-slate-100">{v.name} ({v.type})</span>
+                        <span className="text-slate-500 dark:text-slate-400">
                           obj: {draft.spec.objective.terms[v.name] ?? 0} · [{v.lb ?? '-∞'}, {v.ub ?? '+∞'}]
                         </span>
                       </div>
@@ -172,19 +172,19 @@ export function AiDraftModal({
                   </div>
                 </div>
 
-                <div className="border border-slate-200 rounded-lg overflow-hidden">
-                  <div className="bg-slate-50 px-3 py-2 font-semibold text-slate-700 border-b border-slate-200">
+                <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+                  <div className="bg-slate-50 dark:bg-slate-800/80 px-3 py-2 font-semibold text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
                     Constraints ({draft.spec.constraints.length})
                   </div>
-                  <div className="divide-y divide-slate-100 max-h-48 overflow-y-auto">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-48 overflow-y-auto">
                     {draft.spec.constraints.map((c) => {
                       const expr = Object.entries(c.terms)
                         .map(([k, val], idx) => `${idx > 0 && val >= 0 ? '+ ' : val < 0 ? '- ' : ''}${Math.abs(val)}·${k}`)
                         .join(' ');
                       return (
-                        <div key={c.name} className="px-3 py-1.5 font-mono text-slate-800">
-                          <div className="font-semibold text-slate-900">{c.name}</div>
-                          <div className="text-slate-600">{expr} {c.sense} {c.rhs}</div>
+                        <div key={c.name} className="px-3 py-1.5 font-mono text-slate-800 dark:text-slate-200">
+                          <div className="font-semibold text-slate-900 dark:text-slate-100">{c.name}</div>
+                          <div className="text-slate-600 dark:text-slate-400">{expr} {c.sense} {c.rhs}</div>
                         </div>
                       );
                     })}
@@ -196,11 +196,11 @@ export function AiDraftModal({
         </div>
 
         {draft && (
-          <div className="px-3.5 sm:px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2">
+          <div className="px-3.5 sm:px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg"
+              className="px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
             >
               Discard Draft
             </button>
@@ -217,7 +217,7 @@ export function AiDraftModal({
                     setSaving(false);
                   }
                 }}
-                className="px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 disabled:opacity-50 rounded-lg"
+                className="px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-teal-200 dark:border-teal-800 disabled:opacity-50 rounded-lg"
               >
                 Commit to Current Project
               </button>

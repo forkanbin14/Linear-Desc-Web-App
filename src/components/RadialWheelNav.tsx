@@ -2,6 +2,7 @@ import { useEffect, useState, type WheelEvent } from 'react';
 import {
   Activity,
   BookOpen,
+  Calculator,
   ChevronDown,
   Coins,
   FolderKanban,
@@ -42,6 +43,7 @@ interface RadialWheelNavProps {
   onOpenAiDraft: () => void;
   onOpenTemplates: () => void;
   onOpenShare: () => void;
+  onOpenCalculator: () => void;
   onExecuteSolve: () => void;
   user?: AuthUser | null;
   onGoogleSignIn?: () => void;
@@ -68,6 +70,7 @@ export function RadialWheelNav({
   onOpenAiDraft,
   onOpenTemplates,
   onOpenShare: _onOpenShare,
+  onOpenCalculator,
   onExecuteSolve,
   user,
   onGoogleSignIn,
@@ -83,12 +86,23 @@ export function RadialWheelNav({
   const [viewportSize, setViewportSize] = useState({ width: 1024, height: 800 });
 
   useEffect(() => {
+    let orientTimer: number | null = null;
     const updateSize = () => {
       setViewportSize({ width: window.innerWidth, height: window.innerHeight });
     };
+    const handleOrientation = () => {
+      updateSize();
+      if (orientTimer) window.clearTimeout(orientTimer);
+      orientTimer = window.setTimeout(updateSize, 140);
+    };
     updateSize();
-    window.addEventListener('resize', updateSize);
-    return () => window.removeEventListener('resize', updateSize);
+    window.addEventListener('resize', updateSize, { passive: true });
+    window.addEventListener('orientationchange', handleOrientation);
+    return () => {
+      if (orientTimer) window.clearTimeout(orientTimer);
+      window.removeEventListener('resize', updateSize);
+      window.removeEventListener('orientationchange', handleOrientation);
+    };
   }, []);
 
   useEffect(() => {
@@ -150,7 +164,7 @@ export function RadialWheelNav({
   );
   const focusedItem = navItems[focusedIdx];
 
-  const isCompactWheel = viewportSize.width < 400;
+  const isCompactWheel = viewportSize.width < 400 || viewportSize.height < 520;
   const isMediumWheel = !isCompactWheel && (viewportSize.width < 640 || viewportSize.height < 680);
   const wheelBoxSize = isCompactWheel ? 304 : isMediumWheel ? 352 : 420;
   const orbitRadius = Math.round(wheelBoxSize * (142 / 420));
@@ -174,7 +188,9 @@ export function RadialWheelNav({
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-start sm:justify-center p-3 pt-4 sm:p-6 overflow-y-auto"
+          className={`fixed inset-0 z-50 flex flex-col items-center ${
+            viewportSize.height < 640 ? 'justify-start' : 'justify-start sm:justify-center'
+          } p-3 pt-4 sm:p-6 overflow-y-auto overscroll-contain`}
           role="dialog"
           aria-modal="true"
           aria-label={lang === 'bn' ? 'সার্কুলার হুইল নেভিগেশন মেনু' : 'Circular Wheel Navigation Menu'}
@@ -361,28 +377,28 @@ export function RadialWheelNav({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.98 }}
             transition={{ duration: 0.12, delay: 0.015, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 mt-1.5 sm:mt-3 w-full max-w-lg bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-2xl p-2.5 sm:p-3 space-y-2 sm:space-y-2.5 shrink-0"
+            className="relative z-10 mt-1.5 sm:mt-3 w-full max-w-lg bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-700/90 rounded-2xl shadow-2xl p-2.5 sm:p-3 space-y-2 sm:space-y-2.5 shrink-0"
           >
             {/* Controls Row 1: Wheel Spin + Language + Capital Currency */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               {/* Wheel Spin Controls */}
-              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
                 <button
                   type="button"
                   onClick={() => handleSpinBy(-1)}
                   title={lang === 'bn' ? 'বামে ঘোরান' : 'Rotate Left'}
-                  className="p-1.5 text-slate-700 hover:text-slate-900 hover:bg-white rounded-lg transition-colors"
+                  className="p-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700 rounded-lg transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
-                <span className="px-1.5 text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+                <span className="px-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
                   {lang === 'bn' ? 'হুইল ঘোরান' : 'Spin Wheel'}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleSpinBy(1)}
                   title={lang === 'bn' ? 'ডানে ঘোরান' : 'Rotate Right'}
-                  className="p-1.5 text-slate-700 hover:text-slate-900 hover:bg-white rounded-lg transition-colors"
+                  className="p-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700 rounded-lg transition-colors"
                 >
                   <RotateCw className="w-3.5 h-3.5" />
                 </button>
@@ -390,15 +406,17 @@ export function RadialWheelNav({
 
               {/* Bilingual Switch + Currency Switch */}
               <div className="flex items-center gap-1.5 flex-wrap">
-                <div className="flex items-center p-0.5 bg-slate-100 rounded-xl">
-                  <Languages className="w-3.5 h-3.5 text-teal-700 mx-1.5" />
+                <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                  <Languages className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 mx-1.5" />
                   {(['en', 'bn'] as const).map((code) => (
                     <button
                       key={code}
                       type="button"
                       onClick={() => setLang(code)}
                       className={`px-2 py-1 text-[11px] font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                        lang === code ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                        lang === code
+                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       {code === 'en' ? 'EN' : 'বাংলা'}
@@ -406,15 +424,17 @@ export function RadialWheelNav({
                   ))}
                 </div>
 
-                <div className="flex items-center p-0.5 bg-slate-100 rounded-xl">
-                  <Coins className="w-3.5 h-3.5 text-teal-700 mx-1.5" />
+                <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                  <Coins className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 mx-1.5" />
                   {(['BDT', 'USD'] as AppCurrency[]).map((cur) => (
                     <button
                       key={cur}
                       type="button"
                       onClick={() => setCurrency(cur)}
                       className={`px-2 py-1 text-[11px] font-semibold font-mono rounded-lg transition-colors whitespace-nowrap ${
-                        currency === cur ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                        currency === cur
+                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       {cur === 'BDT' ? '৳ BDT' : '$ USD'}
@@ -425,7 +445,7 @@ export function RadialWheelNav({
             </div>
 
             {/* Controls Row 2: Quick Workspace Actions */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
               <Button
                 type="button"
                 onClick={() => {
@@ -445,9 +465,9 @@ export function RadialWheelNav({
                   onOpenAiDraft();
                   onClose();
                 }}
-                className="h-8.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-medium"
+                className="h-8.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium"
               >
-                <Sparkles className="w-3.5 h-3.5 text-teal-700" />
+                <Sparkles className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                 {t.actions.aiDraft}
               </Button>
 
@@ -458,10 +478,23 @@ export function RadialWheelNav({
                   onOpenTemplates();
                   onClose();
                 }}
-                className="h-8.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-medium"
+                className="h-8.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium"
               >
-                <BookOpen className="w-3.5 h-3.5 text-slate-600" />
+                <BookOpen className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                 {t.actions.examples}
+              </Button>
+
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  onOpenCalculator();
+                  onClose();
+                }}
+                className="h-8.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium"
+              >
+                <Calculator className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                <span>{lang === 'bn' ? 'ক্যালকুলেটর' : 'Calculator'}</span>
               </Button>
 
               {hasActiveModel && !creatingProject ? (
@@ -481,11 +514,11 @@ export function RadialWheelNav({
                 <button
                   type="button"
                   onClick={() => setShowProjectsTray((prev) => !prev)}
-                  className="flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors whitespace-nowrap"
+                  className="flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 rounded-xl transition-colors whitespace-nowrap"
                 >
-                  <FolderKanban className="w-3.5 h-3.5 text-slate-600" />
+                  <FolderKanban className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                   <span>{t.sidebar.yourProjects}</span>
-                  <span className="font-mono text-[11px] text-slate-500">({projects.length})</span>
+                  <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">({projects.length})</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform ${showProjectsTray ? 'rotate-180' : ''}`}
                   />
@@ -498,10 +531,10 @@ export function RadialWheelNav({
               <button
                 type="button"
                 onClick={() => setShowProjectsTray((prev) => !prev)}
-                className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded-xl transition-colors"
+                className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl transition-colors"
               >
                 <span className="flex items-center gap-1.5">
-                  <FolderKanban className="w-3.5 h-3.5 text-teal-700" />
+                  <FolderKanban className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                   {t.sidebar.yourProjects} ({projects.length})
                 </span>
                 <ChevronDown
@@ -512,7 +545,7 @@ export function RadialWheelNav({
 
             {/* Account Bar (Google Sign-In Only / Profile) */}
             {onGoogleSignIn && (
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
                 {user ? (
                   <>
                     <button
@@ -521,7 +554,7 @@ export function RadialWheelNav({
                         onOpenProfile?.();
                         onClose();
                       }}
-                      className="flex items-center gap-2 min-w-0 flex-1 text-left rounded-xl p-1 -ml-1 hover:bg-slate-50 transition-colors"
+                      className="flex items-center gap-2 min-w-0 flex-1 text-left rounded-xl p-1 -ml-1 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                     >
                       <span className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-slate-900 to-teal-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                         {user.avatarDataUrl ? (
@@ -542,12 +575,12 @@ export function RadialWheelNav({
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1 min-w-0">
-                          <p className="text-xs font-semibold text-slate-900 truncate">{user.name}</p>
+                          <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">{user.name}</p>
                           {user.verifiedBadge && (
                             <VerifiedBadgeTik size="sm" isBn={lang === 'bn'} />
                           )}
                         </div>
-                        <p className="text-[10.5px] font-mono text-slate-500 truncate">{user.email}</p>
+                        <p className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 truncate">{user.email}</p>
                       </div>
                     </button>
                     {user.isAdmin && onOpenAdminPanel && (
@@ -557,7 +590,7 @@ export function RadialWheelNav({
                           onOpenAdminPanel();
                           onClose();
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900 dark:bg-slate-800 text-white hover:bg-slate-800 dark:hover:bg-slate-700 border border-transparent dark:border-slate-700 transition-colors shrink-0"
                       >
                         <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
                         <span>{lang === 'bn' ? 'অ্যাডমিন' : 'Admin'}</span>
@@ -570,7 +603,7 @@ export function RadialWheelNav({
                           onLogout();
                           onClose();
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-700 hover:text-red-700 bg-slate-100 hover:bg-red-50 transition-colors shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:text-red-700 dark:hover:text-red-400 bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors shrink-0"
                       >
                         <LogOut className="w-3.5 h-3.5" />
                         <span>{lang === 'bn' ? 'সাইন আউট' : 'Sign Out'}</span>
@@ -584,7 +617,7 @@ export function RadialWheelNav({
                       onClose();
                       onGoogleSignIn();
                     }}
-                    className="inline-flex items-center justify-center gap-2 w-full h-9 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-xs font-semibold transition-colors shadow-2xs"
+                    className="inline-flex items-center justify-center gap-2 w-full h-9 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-xs font-semibold transition-colors shadow-2xs"
                   >
                     <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
                       <path
@@ -617,10 +650,10 @@ export function RadialWheelNav({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.1 }}
-                  className="max-h-40 overflow-y-auto border-t border-slate-200 pt-2 space-y-1"
+                  className="max-h-40 overflow-y-auto border-t border-slate-200 dark:border-slate-700 pt-2 space-y-1"
                 >
                   {projects.length === 0 ? (
-                    <div className="py-3 text-center text-xs text-slate-500">
+                    <div className="py-3 text-center text-xs text-slate-500 dark:text-slate-400">
                       {t.sidebar.noProjectsTitle} — {t.sidebar.noProjectsDesc}
                     </div>
                   ) : (
@@ -631,8 +664,8 @@ export function RadialWheelNav({
                           key={p.id}
                           className={`group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border transition-colors ${
                             active
-                              ? 'bg-teal-50/80 border-teal-200 text-slate-900'
-                              : 'border-transparent hover:bg-slate-50 text-slate-700'
+                              ? 'bg-teal-50/80 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800 text-slate-900 dark:text-white'
+                              : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
                           }`}
                         >
                           <button
@@ -644,10 +677,10 @@ export function RadialWheelNav({
                             className="flex items-center gap-2 min-w-0 flex-1 text-left"
                           >
                             <FolderKanban
-                              className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-teal-700' : 'text-slate-400'}`}
+                              className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400 dark:text-slate-500'}`}
                             />
                             <span className="text-xs font-medium truncate">{p.name}</span>
-                            <span className="text-[11px] font-mono text-slate-400 shrink-0">
+                            <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500 shrink-0">
                               v{p.latestVersionNumber}
                             </span>
                           </button>
@@ -655,7 +688,7 @@ export function RadialWheelNav({
                             type="button"
                             onClick={() => onDeleteProject(p.id)}
                             aria-label={`Delete ${p.name}`}
-                            className="p-1 text-slate-400 hover:text-red-600 transition-colors shrink-0"
+                            className="p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors shrink-0"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

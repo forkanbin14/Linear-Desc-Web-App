@@ -17,6 +17,14 @@ export interface VerifiedFirebaseUser {
 let cachedAdminAuth: Auth | null | undefined = undefined;
 
 function getFirebaseProjectId(): string | null {
+  const envProjectId = (
+    process.env.FIREBASE_PROJECT_ID ||
+    process.env.VITE_FIREBASE_PROJECT_ID ||
+    ''
+  ).trim();
+  if (envProjectId && envProjectId !== 'remixed-project-id') {
+    return envProjectId;
+  }
   try {
     const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
     if (!fs.existsSync(configPath)) return null;

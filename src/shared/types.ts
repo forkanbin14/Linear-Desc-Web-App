@@ -470,6 +470,7 @@ export interface AiAutomationResponse {
   replyLanguage: 'en' | 'bn';
   steps: AiAutomationStep[];
   targetLanguage?: 'en' | 'bn';
+  targetTheme?: 'light' | 'dark' | 'toggle';
   targetTab?: 'builder' | 'solve' | 'sensitivity' | 'transport' | 'compare';
   targetSubTab?: 'whatif' | 'batch';
   openUiAction?: 'none' | 'create_project' | 'examples_modal';

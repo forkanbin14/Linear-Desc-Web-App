@@ -105,11 +105,11 @@ function LiveReasoningProcessCard({
         />
       </div>
 
-      <div className="inline-flex items-center bg-white border border-teal-200/90 rounded-2xl rounded-tl-sm px-3.5 py-2.5 shadow-xs">
+      <div className="inline-flex items-center bg-white dark:bg-slate-900 border border-teal-200/90 dark:border-teal-800/80 rounded-2xl rounded-tl-sm px-3.5 py-2.5 shadow-xs">
         <motion.span
           animate={{ opacity: [0.65, 1, 0.65] }}
           transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-          className="text-xs font-semibold text-slate-800"
+          className="text-xs font-semibold text-slate-800 dark:text-slate-100"
         >
           {mode === 'project_build'
             ? lang === 'bn'
@@ -425,12 +425,22 @@ export function AiAutopilotConsole({
     const unsubX = bubbleX.on('change', syncSettled);
     const unsubY = bubbleY.on('change', syncSettled);
 
+    let orientTimer: number | undefined;
+    const handleOrientation = () => {
+      handleResize();
+      window.clearTimeout(orientTimer);
+      orientTimer = window.setTimeout(handleResize, 140);
+    };
+
     window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleOrientation);
     return () => {
       window.clearTimeout(saveTimer);
+      window.clearTimeout(orientTimer);
       unsubX();
       unsubY();
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleOrientation);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1050,13 +1060,13 @@ export function AiAutopilotConsole({
             exit={{ opacity: 0, scale: 0.88, y: 16 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             style={{ transformOrigin: 'bottom right' }}
-            className={`pointer-events-auto flex flex-col will-change-transform fixed inset-x-2 bottom-2 sm:inset-auto sm:absolute sm:bottom-0 sm:right-0 sm:w-[92vw] sm:h-[82vh] transition-[max-width,max-height] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`pointer-events-auto flex flex-col will-change-transform fixed inset-x-2 bottom-2 sm:inset-auto sm:absolute sm:bottom-0 sm:right-0 sm:w-[92vw] sm:h-[82dvh] transition-[max-width,max-height] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               theaterWide
-                ? 'h-[min(86dvh,calc(100dvh-16px))] sm:max-w-[680px] sm:max-h-[780px]'
-                : 'h-[min(85dvh,calc(100dvh-16px))] sm:max-w-[465px] sm:max-h-[610px]'
+                ? 'h-[min(86dvh,calc(100dvh-16px))] sm:max-w-[min(680px,calc(100vw-32px))] sm:max-h-[min(780px,calc(100dvh-28px))]'
+                : 'h-[min(85dvh,calc(100dvh-16px))] sm:max-w-[min(465px,calc(100vw-32px))] sm:max-h-[min(610px,calc(100dvh-28px))]'
             }`}
           >
-            <Card className="h-full p-0 gap-0 bg-white border border-slate-200/90 rounded-2xl shadow-2xl shadow-slate-950/25 flex flex-col overflow-hidden ring-1 ring-slate-900/5">
+            <Card className="h-full p-0 gap-0 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xl shadow-slate-950/25 flex flex-col overflow-hidden ring-1 ring-slate-900/5 dark:ring-white/10">
               {/* Mega-Project AI Agent Obsidian Header */}
               <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 bg-gradient-to-r from-slate-950 via-slate-900 to-teal-950 text-white border-b border-white/10 shrink-0">
                 <div className="flex items-center justify-between gap-2">
@@ -1136,7 +1146,7 @@ export function AiAutopilotConsole({
               </div>
 
               {/* Conversation & Execution Feed */}
-              <div className="flex-1 overflow-y-auto overscroll-contain px-3 sm:px-4 py-3.5 sm:py-4 space-y-3.5 sm:space-y-4 bg-slate-50/75">
+              <div className="flex-1 overflow-y-auto overscroll-contain px-3 sm:px-4 py-3.5 sm:py-4 space-y-3.5 sm:space-y-4 bg-slate-50/75 dark:bg-slate-950/90">
                 {/* Structured Agent Welcome & Quick Action Matrix */}
                 <motion.div
                   initial={{ opacity: 0, y: 8 }}
@@ -1145,18 +1155,18 @@ export function AiAutopilotConsole({
                   className="space-y-3"
                 >
                   <div className="flex items-start gap-2.5">
-                    <SytonAiAvatar className="w-7 h-7 rounded-xl mt-0.5 shadow-xs border border-slate-200" />
-                    <div className="flex-1 bg-white border border-slate-200/90 rounded-2xl rounded-tl-sm p-3.5 shadow-xs space-y-2">
+                    <SytonAiAvatar className="w-7 h-7 rounded-xl mt-0.5 shadow-xs border border-slate-200 dark:border-slate-700" />
+                    <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl rounded-tl-sm p-3.5 shadow-xs space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-900">Syston</span>
+                        <span className="text-xs font-bold text-slate-900 dark:text-slate-100">Syston</span>
                         <span className="text-[10px] font-mono text-slate-400">
                           {lang === 'bn' ? 'বাংলা / EN / বাংলিশ' : 'EN / বাংলা / Banglish'}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 leading-relaxed">
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                         {lang === 'bn'
-                          ? 'হ্যালো! আমি Syston — আপনার স্বয়ংক্রিয় অপটিমাইজেশন এজেন্ট। নতুন প্রজেক্ট তৈরি করতে চাইলে অথবা যেকোনো অপটিমাইজেশন নির্দেশনা দিতে চাইলে নিচে মেসেজ লিখুন।'
-                          : "Hello! I'm Syston — your autonomous optimization agent. Type a message below to create a new project step-by-step or run any optimization command."}
+                          ? 'হ্যালো! আমি Syston — আপনার স্বয়ংক্রিয় অপটিমাইজেশন এজেন্ট। নতুন প্রজেক্ট তৈরি করতে চাইলে, লাইট/নাইট মোড অন-অফ করতে চাইলে অথবা যেকোনো অপটিমাইজেশন নির্দেশনা দিতে চাইলে নিচে মেসেজ লিখুন।'
+                          : "Hello! I'm Syston — your autonomous optimization agent. Type a message below to switch Light/Night mode, create a project step-by-step, or run any optimization command."}
                       </p>
                     </div>
                   </div>
@@ -1173,9 +1183,9 @@ export function AiAutopilotConsole({
                   >
                     {/* User Instruction Bubble */}
                     <div className="flex justify-end">
-                      <div className="bg-slate-900 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs max-w-[85%] shadow-xs space-y-1">
+                      <div className="bg-slate-900 dark:bg-teal-700 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs max-w-[85%] shadow-xs space-y-1">
                         <div className="leading-relaxed">{item.instruction}</div>
-                        <div className="text-[10px] text-slate-400 font-mono text-right tabular-nums">
+                        <div className="text-[10px] text-slate-400 dark:text-teal-100/70 font-mono text-right tabular-nums">
                           {item.timestamp}
                         </div>
                       </div>
@@ -1183,12 +1193,12 @@ export function AiAutopilotConsole({
 
                     {/* Syton AI Execution Trace Card */}
                     <div className="flex items-start gap-2.5">
-                      <SytonAiAvatar className="w-7 h-7 rounded-xl mt-0.5 shadow-xs border border-teal-200" />
+                      <SytonAiAvatar className="w-7 h-7 rounded-xl mt-0.5 shadow-xs border border-teal-200 dark:border-teal-800" />
 
-                      <div className="flex-1 bg-white border border-slate-200/90 rounded-2xl rounded-tl-sm p-3.5 shadow-xs space-y-2.5 max-w-[90%]">
+                      <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl rounded-tl-sm p-3.5 shadow-xs space-y-2.5 max-w-[90%]">
                         {item.error ? (
                           <div className="space-y-2.5">
-                            <div className="flex items-start gap-2 text-xs text-red-700 bg-red-50/80 border border-red-200 rounded-xl p-2.5">
+                            <div className="flex items-start gap-2 text-xs text-red-700 dark:text-red-300 bg-red-50/80 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-xl p-2.5">
                               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                               <span className="leading-relaxed">{item.error}</span>
                             </div>
@@ -1198,9 +1208,9 @@ export function AiAutopilotConsole({
                               size="xs"
                               disabled={busy}
                               onClick={() => submit(item.instruction)}
-                              className="text-xs font-semibold rounded-lg"
+                              className="text-xs font-semibold rounded-lg dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                             >
-                              <RotateCcw className="w-3 h-3 text-teal-700" />
+                              <RotateCcw className="w-3 h-3 text-teal-700 dark:text-teal-400" />
                               <span>{lang === 'bn' ? 'আবার চেষ্টা করুন' : 'Retry Instruction'}</span>
                             </Button>
                           </div>
@@ -1208,7 +1218,7 @@ export function AiAutopilotConsole({
                           <>
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-xs font-bold text-slate-900">Syston</span>
+                                <span className="text-xs font-bold text-slate-900 dark:text-slate-100">Syston</span>
                               </div>
                               <button
                                 type="button"
@@ -1221,29 +1231,29 @@ export function AiAutopilotConsole({
                                   )
                                 }
                                 title={lang === 'bn' ? 'কপি করুন' : 'Copy reply'}
-                                className="p-1 text-slate-400 hover:text-slate-800 rounded-md transition-colors shrink-0"
+                                className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 rounded-md transition-colors shrink-0"
                               >
                                 {copiedId === item.id ? (
-                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                                 ) : (
                                   <Copy className="w-3.5 h-3.5" />
                                 )}
                               </button>
                             </div>
 
-                            <p className="text-xs text-slate-800 leading-relaxed font-medium">
+                            <p className="text-xs text-slate-800 dark:text-slate-100 leading-relaxed font-medium">
                               {item.response.replyMessage}
                             </p>
 
                             {/* Connected Vertical Execution Timeline */}
                             {item.response.steps.length > 0 && (
-                              <div className="bg-slate-50/90 border border-slate-200/80 rounded-xl p-2.5 space-y-1.5">
+                              <div className="bg-slate-50/90 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 rounded-xl p-2.5 space-y-1.5">
                                 {item.response.steps.map((st, idx) => (
                                   <div
                                     key={idx}
-                                    className="flex items-start gap-2 text-[11px] text-slate-700"
+                                    className="flex items-start gap-2 text-[11px] text-slate-700 dark:text-slate-300"
                                   >
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                                     <span className="leading-snug">{st.label}</span>
                                   </div>
                                 ))}
@@ -1251,7 +1261,7 @@ export function AiAutopilotConsole({
                             )}
 
                             {item.response.explanation && (
-                              <div className="p-2.5 bg-teal-50/40 border border-teal-200/70 rounded-xl text-[11px] text-slate-700 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
+                              <div className="p-2.5 bg-teal-50/40 dark:bg-teal-950/40 border border-teal-200/70 dark:border-teal-800/70 rounded-xl text-[11px] text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
                                 {item.response.explanation}
                               </div>
                             )}
@@ -1274,24 +1284,24 @@ export function AiAutopilotConsole({
                     >
                       {turn.sender === 'user' ? (
                         <div className="flex justify-end">
-                          <div className="bg-slate-900 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs max-w-[85%] shadow-xs space-y-1">
+                          <div className="bg-slate-900 dark:bg-teal-700 text-white rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-xs max-w-[85%] shadow-xs space-y-1">
                             <div className="leading-relaxed">{turn.text}</div>
-                            <div className="text-[10px] text-slate-400 font-mono text-right tabular-nums">
+                            <div className="text-[10px] text-slate-400 dark:text-teal-100/70 font-mono text-right tabular-nums">
                               {turn.timestamp}
                             </div>
                           </div>
                         </div>
                       ) : (
                         <div className="flex items-start gap-2.5">
-                          <SytonAiAvatar className="w-7 h-7 rounded-xl mt-0.5 shadow-xs border border-teal-200" />
-                          <div className="flex-1 bg-white border border-teal-200/90 rounded-2xl rounded-tl-sm p-3.5 shadow-xs space-y-2.5 max-w-[90%]">
+                          <SytonAiAvatar className="w-7 h-7 rounded-xl mt-0.5 shadow-xs border border-teal-200 dark:border-teal-800" />
+                          <div className="flex-1 bg-white dark:bg-slate-900 border border-teal-200/90 dark:border-teal-800/80 rounded-2xl rounded-tl-sm p-3.5 shadow-xs space-y-2.5 max-w-[90%]">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-xs font-bold text-slate-900">Syston</span>
+                                <span className="text-xs font-bold text-slate-900 dark:text-slate-100">Syston</span>
                                 {turn.stepBadge && (
                                   <Badge
                                     variant="secondary"
-                                    className="h-4.5 px-1.5 text-[10px] font-mono bg-teal-50 text-teal-800 border border-teal-200/80"
+                                    className="h-4.5 px-1.5 text-[10px] font-mono bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800"
                                   >
                                     {turn.stepBadge}
                                   </Badge>
@@ -1300,12 +1310,12 @@ export function AiAutopilotConsole({
                               <span className="text-[10px] text-slate-400 font-mono">{turn.timestamp}</span>
                             </div>
 
-                            <div className="text-xs text-slate-800 leading-relaxed whitespace-pre-line font-medium">
+                            <div className="text-xs text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line font-medium">
                               {turn.text}
                             </div>
 
                             {turn.hint && (
-                              <div className="text-[11px] text-slate-500 leading-snug bg-slate-50 border border-slate-200/70 rounded-lg px-2.5 py-1.5">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800 rounded-lg px-2.5 py-1.5">
                                 {turn.hint}
                               </div>
                             )}
@@ -1318,7 +1328,7 @@ export function AiAutopilotConsole({
                                     type="button"
                                     whileTap={{ scale: 0.96 }}
                                     onClick={() => handleInterviewUserReply(opt.value, opt.label)}
-                                    className="px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-50 hover:bg-teal-50 text-slate-800 hover:text-teal-900 border border-slate-200 hover:border-teal-400 transition-all text-left shadow-2xs"
+                                    className="px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-50 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/70 text-slate-800 dark:text-slate-100 hover:text-teal-900 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700 hover:border-teal-400 transition-all text-left shadow-2xs"
                                   >
                                     {opt.label}
                                   </motion.button>
@@ -1360,8 +1370,8 @@ export function AiAutopilotConsole({
                     <div className="w-7 h-7 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 mt-0.5">
                       <AlertTriangle className="w-3.5 h-3.5" />
                     </div>
-                    <div className="flex-1 bg-white border border-red-200 rounded-2xl rounded-tl-sm p-3 max-w-[90%] space-y-2 shadow-xs">
-                      <div className="text-xs text-red-700 leading-relaxed">{wizardError}</div>
+                    <div className="flex-1 bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900 rounded-2xl rounded-tl-sm p-3 max-w-[90%] space-y-2 shadow-xs">
+                      <div className="text-xs text-red-700 dark:text-red-300 leading-relaxed">{wizardError}</div>
                       <div className="flex items-center gap-2">
                         {retryAction === 'build' && (
                           <Button
@@ -1369,9 +1379,9 @@ export function AiAutopilotConsole({
                             variant="outline"
                             size="xs"
                             onClick={() => executeAnalyzeAndBuildStepByStep(intakeData)}
-                            className="text-xs font-semibold rounded-lg"
+                            className="text-xs font-semibold rounded-lg dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                           >
-                            <RotateCcw className="w-3 h-3 text-teal-700" />
+                            <RotateCcw className="w-3 h-3 text-teal-700 dark:text-teal-400" />
                             <span>{lang === 'bn' ? 'আবার চেষ্টা করুন' : 'Retry Build'}</span>
                           </Button>
                         )}
@@ -1380,7 +1390,7 @@ export function AiAutopilotConsole({
                           variant="ghost"
                           size="xs"
                           onClick={resetInterview}
-                          className="text-xs text-slate-500 rounded-lg"
+                          className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 rounded-lg"
                         >
                           <span>{lang === 'bn' ? 'বাতিল করুন' : 'Cancel'}</span>
                         </Button>
@@ -1405,10 +1415,10 @@ export function AiAutopilotConsole({
               </div>
 
               {/* Pro Agent Command Composer Dock */}
-              <div className="p-2.5 sm:p-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] sm:pb-3 bg-white border-t border-slate-200 shrink-0 space-y-2">
+              <div className="p-2.5 sm:p-3 pb-[calc(0.65rem+env(safe-area-inset-bottom))] sm:pb-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shrink-0 space-y-2">
                 {isInterviewActive && (
-                  <div className="flex items-center justify-between gap-2 px-2.5 py-1 bg-teal-50 border border-teal-200/80 rounded-xl text-[11px]">
-                    <span className="font-semibold text-teal-900 truncate">
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-1 bg-teal-50 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-800 rounded-xl text-[11px]">
+                    <span className="font-semibold text-teal-900 dark:text-teal-200 truncate">
                       {retryAction === 'build'
                         ? lang === 'bn'
                           ? 'সব তথ্য সংরক্ষিত · রিট্রাই করার জন্য প্রস্তুত'
@@ -1429,7 +1439,7 @@ export function AiAutopilotConsole({
                       <button
                         type="button"
                         onClick={resetInterview}
-                        className="text-[10px] font-semibold text-slate-600 hover:text-red-700 shrink-0"
+                        className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:text-red-700 dark:hover:text-red-400 shrink-0"
                       >
                         {lang === 'bn' ? 'বাতিল ✕' : 'Cancel ✕'}
                       </button>
@@ -1442,7 +1452,7 @@ export function AiAutopilotConsole({
                     e.preventDefault();
                     submit();
                   }}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/80 focus-within:bg-white focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/20 transition-all p-2 space-y-2"
+                  className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-950 focus-within:bg-white dark:focus-within:bg-slate-900 focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-600/20 transition-all p-2 space-y-2"
                 >
                   <Textarea
                     rows={2}
@@ -1468,28 +1478,28 @@ export function AiAutopilotConsole({
                           ? 'Syston-কে বাংলা বা ইংরেজিতে নির্দেশ দিন...'
                           : 'Command Syston in English, Bangla, or Banglish...'
                     }
-                    className="min-h-[46px] max-h-28 resize-none border-0 bg-transparent shadow-none p-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus-visible:ring-0"
+                    className="min-h-[46px] max-h-28 resize-none border-0 bg-transparent shadow-none p-1.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:ring-0"
                   />
 
-                  <Separator className="bg-slate-200/70" />
+                  <Separator className="bg-slate-200/70 dark:bg-slate-800" />
 
                   <div className="flex items-center justify-between gap-2 px-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <button
                         type="button"
                         onClick={toggleLang}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded-lg transition-colors"
+                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
                       >
-                        <Languages className="w-3 h-3 text-teal-700" />
+                        <Languages className="w-3 h-3 text-teal-700 dark:text-teal-400" />
                         <span>{lang === 'en' ? 'EN' : 'বাংলা'}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={toggleCurrency}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold font-mono text-slate-600 hover:text-slate-900 bg-white border border-slate-200 rounded-lg transition-colors"
+                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold font-mono text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
                       >
-                        <Coins className="w-3 h-3 text-teal-700" />
+                        <Coins className="w-3 h-3 text-teal-700 dark:text-teal-400" />
                         <span>{currency === 'BDT' ? '৳ BDT' : '$ USD'}</span>
                       </button>
 
@@ -1541,8 +1551,8 @@ export function AiAutopilotConsole({
                           voiceState === 'listening' || voiceState === 'recording'
                             ? 'bg-black border-emerald-500/70 text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.28)]'
                             : voiceState === 'transcribing'
-                              ? 'bg-teal-50 border-teal-300 text-teal-700'
-                              : 'bg-slate-900 hover:bg-slate-800 border-slate-900 text-white shadow-xs disabled:opacity-45'
+                              ? 'bg-teal-50 dark:bg-teal-950/80 border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300'
+                              : 'bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 border-slate-900 dark:border-slate-700 text-white shadow-xs disabled:opacity-45'
                         }`}
                       >
                         {(voiceState === 'listening' || voiceState === 'recording') && (
@@ -1602,12 +1612,12 @@ export function AiAutopilotConsole({
                             }}
                             title={lang === 'bn' ? 'চলমান — থামাতে ক্লিক করুন' : 'Running — Click to stop'}
                             aria-label={lang === 'bn' ? 'থামান' : 'Stop'}
-                            className="relative w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center shadow-sm transition-colors"
+                            className="relative w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 border border-transparent dark:border-slate-700 text-white flex items-center justify-center shadow-sm transition-colors"
                           >
                             <motion.span
                               animate={{ scale: [1, 1.25, 1], opacity: [0.45, 0, 0.45] }}
                               transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-                              className="absolute inset-0 rounded-full border border-slate-900/40 pointer-events-none"
+                              className="absolute inset-0 rounded-full border border-slate-900/40 dark:border-teal-400/40 pointer-events-none"
                             />
                             <Square className="w-3 h-3 fill-current rounded-[2px]" />
                           </button>
@@ -1708,7 +1718,7 @@ export function AiAutopilotConsole({
                     }}
                     exit={{ opacity: 0, x: bubbleOnLeft ? -8 : 8, scale: 0.96 }}
                     transition={{ duration: 0.1 }}
-                    className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 shadow-lg shadow-slate-900/10 rounded-full text-xs font-semibold text-slate-800 hover:border-teal-500 transition-colors whitespace-nowrap absolute top-1/2 -translate-y-1/2 touch-manipulation ${
+                    className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg shadow-slate-900/10 dark:shadow-black/40 rounded-full text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-teal-500 transition-colors whitespace-nowrap absolute top-1/2 -translate-y-1/2 touch-manipulation ${
                       bubbleOnLeft ? 'left-full ml-3' : 'right-full mr-3'
                     }`}
                   >

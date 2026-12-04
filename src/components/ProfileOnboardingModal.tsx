@@ -521,7 +521,7 @@ export function ProfileOnboardingModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-4 left-4 right-4 sm:right-auto sm:left-5 sm:bottom-5 sm:w-[400px] z-[75] bg-slate-950 text-white border border-slate-800 rounded-2xl shadow-2xl shadow-slate-950/45 p-4"
+            className="fixed bottom-4 left-4 right-4 sm:right-auto sm:left-5 sm:bottom-5 sm:w-[400px] max-h-[calc(100dvh-2rem)] overflow-y-auto z-[75] bg-slate-950 text-white border border-slate-800 rounded-2xl shadow-2xl shadow-slate-950/45 p-4"
           >
             <div className="flex items-start gap-3">
               <div className="relative w-11 h-11 shrink-0 flex items-center justify-center">
@@ -608,10 +608,10 @@ export function ProfileOnboardingModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[80] bg-slate-50 flex flex-col overflow-hidden"
+            className="fixed inset-0 z-[80] bg-slate-50 dark:bg-slate-950 flex flex-col overflow-hidden"
           >
             {/* Top Full-Width Progress Header */}
-            <header className="h-16 bg-slate-950 text-white border-b border-slate-800 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-4 shrink-0">
+            <header className="h-14 sm:h-16 bg-slate-950 text-white border-b border-slate-800 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-3 sm:gap-4 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <OrbitalThreeDots
                   surface="dark"
@@ -682,7 +682,7 @@ export function ProfileOnboardingModal({
             <div className="flex-1 overflow-y-auto">
               <div className="min-h-full w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
                 {/* Left Column: Animated Step Form Stage (8 cols) */}
-                <div className="lg:col-span-8 flex flex-col justify-between bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs">
+                <div className="lg:col-span-8 flex flex-col justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-7 shadow-xs">
                   <AnimatePresence mode="wait" custom={direction}>
                     <motion.div
                       key={step}
@@ -696,15 +696,15 @@ export function ProfileOnboardingModal({
                       {step === 1 && (
                         <>
                           <div className="space-y-1.5">
-                            <p className="text-xs font-semibold text-teal-700 font-mono">
+                            <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 font-mono">
                               {isBn ? '০১ · পরিচয় ও কোম্পানি' : '01 · Identity & Company'}
                             </p>
-                            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                            <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                               {isBn
                                 ? 'আপনার নাম ও কোম্পানির নাম লিখুন'
                                 : 'Start with your name & company'}
                             </h1>
-                            <p className="text-sm text-slate-500">
+                            <p className="text-sm text-slate-500 dark:text-slate-400">
                               {isBn
                                 ? 'প্রতিটি ধাপ সম্পন্ন করলে আপনার প্রোফাইল কার্ড রিয়েল-টাইমে আপডেট হবে।'
                                 : 'Each milestone updates your live profile card on the right as you progress.'}
@@ -713,7 +713,7 @@ export function ProfileOnboardingModal({
 
                           <div className="space-y-4">
                             <div className="space-y-1.5">
-                              <label className="text-xs font-semibold text-slate-700">
+                              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                                 {isBn ? 'পূর্ণ নাম *' : 'Full Name *'}
                               </label>
                               <input
@@ -722,13 +722,13 @@ export function ProfileOnboardingModal({
                                 maxLength={USER_PROFILE_LIMITS.NAME_MAX}
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                className="w-full h-11 px-4 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 transition-shadow"
+                                className="w-full h-11 px-4 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600 transition-shadow"
                               />
                             </div>
 
                             <div className="space-y-1.5">
-                              <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                                <Building2 className="w-3.5 h-3.5 text-teal-700" />
+                              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                <Building2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                                 <span>
                                   {isBn
                                     ? 'আপনার কোম্পানি / প্রতিষ্ঠান (Company)'
@@ -743,12 +743,12 @@ export function ProfileOnboardingModal({
                                 placeholder={
                                   isBn ? 'যেমন: Afferent Tech BD' : 'e.g., Afferent Tech BD'
                                 }
-                                className="w-full h-11 px-4 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 transition-shadow"
+                                className="w-full h-11 px-4 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600 transition-shadow"
                               />
                             </div>
 
                             <div className="space-y-1.5">
-                              <label className="text-xs font-semibold text-slate-700">
+                              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                                 {isBn
                                   ? 'পেশাগত হেডলাইন (Headline)'
                                   : 'Professional Headline'}
@@ -763,7 +763,7 @@ export function ProfileOnboardingModal({
                                     ? 'যেমন: অপটিমাইজেশন, LP/MIP মডেলিং এবং ডিসিশন অ্যানালিটিক্স'
                                     : 'e.g., Optimization Modeling & Decision Analytics'
                                 }
-                                className="w-full h-11 px-4 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 transition-shadow"
+                                className="w-full h-11 px-4 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600 transition-shadow"
                               />
                             </div>
                           </div>
@@ -773,15 +773,15 @@ export function ProfileOnboardingModal({
                       {step === 2 && (
                         <>
                           <div className="space-y-1.5">
-                            <p className="text-xs font-semibold text-teal-700 font-mono">
+                            <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 font-mono">
                               {isBn ? '০২ · Role এবং Position' : '02 · Role & Position'}
                             </p>
-                            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                            <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                               {isBn
                                 ? 'আপনার Role এবং Position নির্বাচন করুন'
                                 : 'Define your Role & Position'}
                             </h1>
-                            <p className="text-sm text-slate-500">
+                            <p className="text-sm text-slate-500 dark:text-slate-400">
                               {isBn
                                 ? 'প্রস্তুত অপশন থেকে বাছাই করুন অথবা নিজের মতো লিখে দিন।'
                                 : 'Pick a quick preset or type your exact role and title.'}
@@ -791,10 +791,10 @@ export function ProfileOnboardingModal({
                           <div className="space-y-5">
                             {/* Role Selection */}
                             <div className="space-y-2">
-                              <label className="text-xs font-semibold text-slate-700">
+                              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                                 {isBn ? 'আপনার Role (ভূমিকা)' : 'Your Role'}
                               </label>
-                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-2">
                                 {ROLE_PRESETS.map((preset) => {
                                   const selected = roleTitle === preset;
                                   return (
@@ -806,8 +806,8 @@ export function ProfileOnboardingModal({
                                       onClick={() => setRoleTitle(selected ? '' : preset)}
                                       className={`px-3 py-2.5 rounded-xl text-left text-xs font-semibold border transition-colors flex items-center justify-between gap-1.5 ${
                                         selected
-                                          ? 'bg-teal-700 border-teal-700 text-white shadow-xs'
-                                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                                          ? 'bg-teal-700 dark:bg-teal-600 border-teal-700 dark:border-teal-600 text-white shadow-xs'
+                                          : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                                       }`}
                                     >
                                       <span className="truncate">{preset}</span>
@@ -826,16 +826,16 @@ export function ProfileOnboardingModal({
                                     ? 'অথবা কাস্টম Role লিখুন...'
                                     : 'Or enter custom role...'
                                 }
-                                className="w-full h-11 px-4 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                className="w-full h-11 px-4 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
                               />
                             </div>
 
                             {/* Position Selection */}
                             <div className="space-y-2">
-                              <label className="text-xs font-semibold text-slate-700">
+                              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                                 {isBn ? 'Position (পদবী)' : 'Position / Seniority'}
                               </label>
-                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-2">
                                 {POSITION_PRESETS.map((preset) => {
                                   const selected = position === preset;
                                   return (
@@ -847,8 +847,8 @@ export function ProfileOnboardingModal({
                                       onClick={() => setPosition(selected ? '' : preset)}
                                       className={`px-3 py-2.5 rounded-xl text-left text-xs font-semibold border transition-colors flex items-center justify-between gap-1.5 ${
                                         selected
-                                          ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
-                                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                                          ? 'bg-slate-900 dark:bg-teal-600 border-slate-900 dark:border-teal-600 text-white shadow-xs'
+                                          : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                                       }`}
                                     >
                                       <span className="truncate">{preset}</span>
@@ -867,13 +867,13 @@ export function ProfileOnboardingModal({
                                     ? 'অথবা কাস্টম Position লিখুন...'
                                     : 'Or enter custom position...'
                                 }
-                                className="w-full h-11 px-4 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                className="w-full h-11 px-4 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
                               />
                             </div>
 
                             <div className="space-y-1.5">
-                              <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                                 <span>{isBn ? 'অবস্থান (Location)' : 'Location / City'}</span>
                               </label>
                               <input
@@ -882,7 +882,7 @@ export function ProfileOnboardingModal({
                                 value={location}
                                 onChange={(e) => setLocation(e.target.value)}
                                 placeholder={isBn ? 'যেমন: ঢাকা, বাংলাদেশ' : 'e.g., Dhaka, Bangladesh'}
-                                className="w-full h-11 px-4 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                className="w-full h-11 px-4 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
                               />
                             </div>
                           </div>
@@ -892,17 +892,17 @@ export function ProfileOnboardingModal({
                       {step === 3 && (
                         <>
                           <div className="space-y-1.5">
-                            <p className="text-xs font-semibold text-teal-700 font-mono">
+                            <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 font-mono">
                               {isBn
                                 ? '০৩ · Classification ও Skill'
                                 : '03 · Classification & Skills'}
                             </p>
-                            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                            <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                               {isBn
                                 ? 'আপনার Classification ও দক্ষতাসমূহ'
                                 : 'Select Classification & Skills'}
                             </h1>
-                            <p className="text-sm text-slate-500">
+                            <p className="text-sm text-slate-500 dark:text-slate-400">
                               {isBn
                                 ? 'আপনার কাজের ক্ষেত্র এবং দক্ষতাগুলোতে ট্যাপ করে যোগ করুন।'
                                 : 'Tap to toggle your domain classification and core expertise tags.'}
@@ -911,8 +911,8 @@ export function ProfileOnboardingModal({
 
                           <div className="space-y-5">
                             <div className="space-y-2">
-                              <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                                <Compass className="w-3.5 h-3.5 text-teal-700" />
+                              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                <Compass className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                                 <span>
                                   {isBn ? 'Classification (শ্রেণিবিন্যাস)' : 'Classification'}
                                 </span>
@@ -929,8 +929,8 @@ export function ProfileOnboardingModal({
                                       onClick={() => setClassification(selected ? '' : preset)}
                                       className={`px-3.5 py-2.5 rounded-xl text-left text-xs font-semibold border transition-colors flex items-center justify-between gap-2 ${
                                         selected
-                                          ? 'bg-teal-700 border-teal-700 text-white'
-                                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                                          ? 'bg-teal-700 dark:bg-teal-600 border-teal-700 dark:border-teal-600 text-white'
+                                          : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                                       }`}
                                     >
                                       <span className="truncate">{preset}</span>
@@ -949,16 +949,16 @@ export function ProfileOnboardingModal({
                                     ? 'অথবা কাস্টম Classification লিখুন...'
                                     : 'Or enter custom classification...'
                                 }
-                                className="w-full h-11 px-4 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                className="w-full h-11 px-4 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
                               />
                             </div>
 
                             <div className="space-y-2.5">
                               <div className="flex items-center justify-between">
-                                <label className="text-xs font-semibold text-slate-700">
+                                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                                   {isBn ? 'Skill সমূহ' : 'Skills'}
                                 </label>
-                                <span className="text-xs font-mono text-slate-500 tabular-nums">
+                                <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                                   {skills.length} / {USER_PROFILE_LIMITS.SKILLS_MAX_ITEMS}
                                 </span>
                               </div>
@@ -976,14 +976,14 @@ export function ProfileOnboardingModal({
                                       onClick={() => toggleSkillPreset(sug)}
                                       className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
                                         active
-                                          ? 'bg-teal-700 border-teal-700 text-white'
-                                          : 'bg-white border-slate-200 text-slate-700 hover:border-teal-300 hover:bg-teal-50/60'
+                                          ? 'bg-teal-700 dark:bg-teal-600 border-teal-700 dark:border-teal-600 text-white'
+                                          : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-teal-300 dark:hover:border-teal-700 hover:bg-teal-50/60 dark:hover:bg-teal-950/50'
                                       }`}
                                     >
                                       {active ? (
                                         <Check className="w-3.5 h-3.5" />
                                       ) : (
-                                        <Plus className="w-3.5 h-3.5 text-slate-400" />
+                                        <Plus className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                                       )}
                                       <span>{sug}</span>
                                     </motion.button>
@@ -1003,13 +1003,13 @@ export function ProfileOnboardingModal({
                                       ? 'নিজের Skill লিখে Enter চাপুন...'
                                       : 'Type custom skill & press Enter...'
                                   }
-                                  className="flex-1 h-11 px-4 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                  className="min-w-0 flex-1 h-11 px-4 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
                                 />
                                 <Button
                                   type="button"
                                   variant="outline"
                                   onClick={() => addSkill(skillDraft)}
-                                  className="h-11 px-4 rounded-xl text-xs font-semibold"
+                                  className="h-11 px-4 rounded-xl text-xs font-semibold dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 shrink-0"
                                 >
                                   <Plus className="w-3.5 h-3.5" />
                                   <span>{isBn ? 'যোগ' : 'Add'}</span>
@@ -1027,7 +1027,7 @@ export function ProfileOnboardingModal({
                                       onClick={() =>
                                         setSkills((prev) => prev.filter((item) => item !== sk))
                                       }
-                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition-colors"
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/50 hover:border-red-200 dark:hover:border-red-800 hover:text-red-700 dark:hover:text-red-400 transition-colors"
                                     >
                                       <span>{sk}</span>
                                       <X className="w-3.5 h-3.5" />
@@ -1043,17 +1043,17 @@ export function ProfileOnboardingModal({
                       {step === 4 && (
                         <>
                           <div className="space-y-1.5">
-                            <p className="text-xs font-semibold text-teal-700 font-mono">
+                            <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 font-mono">
                               {isBn
                                 ? '০৪ · Certification, Age ও Contract'
                                 : '04 · Certifications, Age & Contract'}
                             </p>
-                            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                            <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                               {isBn
                                 ? 'সার্টিফিকেশন, কন্ট্রাক্ট ও যোগাযোগ'
                                 : 'Credentials, Contract & Details'}
                             </h1>
-                            <p className="text-sm text-slate-500">
+                            <p className="text-sm text-slate-500 dark:text-slate-400">
                               {isBn
                                 ? 'আপনার Certification, Contract ধরন, বয়স ও যোগাযোগ তথ্য দিন।'
                                 : 'Add certifications, contract type, age, contact handle, and a short bio.'}
@@ -1064,11 +1064,11 @@ export function ProfileOnboardingModal({
                             {/* Certifications */}
                             <div className="space-y-2">
                               <div className="flex items-center justify-between">
-                                <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                                  <Award className="w-3.5 h-3.5 text-teal-700" />
+                                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                  <Award className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                                   <span>{isBn ? 'Certification সমূহ' : 'Certifications'}</span>
                                 </label>
-                                <span className="text-xs font-mono text-slate-500 tabular-nums">
+                                <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                                   {certifications.length} / {USER_PROFILE_LIMITS.CERTIFICATIONS_MAX_ITEMS}
                                 </span>
                               </div>
@@ -1084,7 +1084,7 @@ export function ProfileOnboardingModal({
                                     type="button"
                                     whileTap={{ scale: 0.95 }}
                                     onClick={() => addCertification(sug)}
-                                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 transition-colors"
+                                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700 transition-colors"
                                   >
                                     + {sug}
                                   </motion.button>
@@ -1102,13 +1102,13 @@ export function ProfileOnboardingModal({
                                       ? 'সার্টিফিকেশনের নাম লিখুন ও Enter চাপুন...'
                                       : 'Type certification name & press Enter...'
                                   }
-                                  className="flex-1 h-11 px-4 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                  className="min-w-0 flex-1 h-11 px-4 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
                                 />
                                 <Button
                                   type="button"
                                   variant="outline"
                                   onClick={() => addCertification(certDraft)}
-                                  className="h-11 px-4 rounded-xl text-xs font-semibold"
+                                  className="h-11 px-4 rounded-xl text-xs font-semibold dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 shrink-0"
                                 >
                                   <Plus className="w-3.5 h-3.5" />
                                   <span>{isBn ? 'যোগ' : 'Add'}</span>
@@ -1125,9 +1125,9 @@ export function ProfileOnboardingModal({
                                           prev.filter((item) => item !== cert),
                                         )
                                       }
-                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-800 text-xs font-medium hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition-colors"
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-medium hover:bg-red-50 dark:hover:bg-red-950/50 hover:border-red-200 dark:hover:border-red-800 hover:text-red-700 dark:hover:text-red-400 transition-colors"
                                     >
-                                      <Award className="w-3.5 h-3.5 text-teal-700" />
+                                      <Award className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                                       <span>{cert}</span>
                                       <X className="w-3.5 h-3.5" />
                                     </button>
@@ -1138,11 +1138,11 @@ export function ProfileOnboardingModal({
 
                             {/* Contract Type */}
                             <div className="space-y-2">
-                              <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                                <FileText className="w-3.5 h-3.5 text-teal-700" />
+                              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                <FileText className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                                 <span>{isBn ? 'Contract ধরন (Contract Type)' : 'Contract Type'}</span>
                               </label>
-                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-2">
                                 {CONTRACT_PRESETS.map((preset) => {
                                   const selected = contractType === preset;
                                   return (
@@ -1154,8 +1154,8 @@ export function ProfileOnboardingModal({
                                       onClick={() => setContractType(selected ? '' : preset)}
                                       className={`px-3 py-2.5 rounded-xl text-left text-xs font-semibold border transition-colors flex items-center justify-between gap-1.5 ${
                                         selected
-                                          ? 'bg-slate-900 border-slate-900 text-white'
-                                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                                          ? 'bg-slate-900 dark:bg-teal-600 border-slate-900 dark:border-teal-600 text-white'
+                                          : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                                       }`}
                                     >
                                       <span className="truncate">{preset}</span>
@@ -1169,8 +1169,8 @@ export function ProfileOnboardingModal({
                             {/* Age & Contact */}
                             <div className="grid sm:grid-cols-2 gap-3.5">
                               <div className="space-y-1.5">
-                                <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                                  <UserCheck className="w-3.5 h-3.5 text-slate-400" />
+                                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                  <UserCheck className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                                   <span>{isBn ? 'বয়স (Age)' : 'Age'}</span>
                                 </label>
                                 <input
@@ -1180,13 +1180,13 @@ export function ProfileOnboardingModal({
                                   value={ageInput}
                                   onChange={(e) => setAgeInput(e.target.value)}
                                   placeholder="13 – 120"
-                                  className="w-full h-11 px-4 text-sm font-mono bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                  className="w-full h-11 px-4 text-sm font-mono bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
                                 />
                               </div>
 
                               <div className="space-y-1.5">
-                                <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                                  <Phone className="w-3.5 h-3.5 text-slate-400" />
+                                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                  <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                                   <span>{isBn ? 'যোগাযোগ (Contact)' : 'Contact'}</span>
                                 </label>
                                 <input
@@ -1197,13 +1197,13 @@ export function ProfileOnboardingModal({
                                   placeholder={
                                     isBn ? '+880 1XXX-XXXXXX' : '+880 / WhatsApp / Handle'
                                   }
-                                  className="w-full h-11 px-4 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                  className="w-full h-11 px-4 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
                                 />
                               </div>
                             </div>
 
                             <div className="space-y-1.5">
-                              <label className="text-xs font-semibold text-slate-700">
+                              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                                 {isBn ? 'সংক্ষিপ্ত পরিচিতি (Bio)' : 'Short Bio'}
                               </label>
                               <textarea
@@ -1216,7 +1216,7 @@ export function ProfileOnboardingModal({
                                     ? 'আপনার অপটিমাইজেশন কাজের লক্ষ্য সংক্ষেপে লিখুন...'
                                     : 'Share a short summary about your work or optimization goals...'
                                 }
-                                className="w-full p-3.5 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                className="w-full p-3.5 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
                               />
                             </div>
                           </div>
@@ -1226,17 +1226,17 @@ export function ProfileOnboardingModal({
                       {step === 5 && (
                         <>
                           <div className="space-y-1.5">
-                            <p className="text-xs font-semibold text-teal-700 font-mono">
+                            <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 font-mono">
                               {isBn
                                 ? '০৫ · ব্যাকগ্রাউন্ড ও প্রোফাইল লঞ্চ'
                                 : '05 · Background Cover & Launch'}
                             </p>
-                            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                            <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                               {isBn
                                 ? 'কভার ও প্রোফাইল ছবি সেট করে প্রোফাইল খুলুন'
                                 : 'Customize cover & launch your profile'}
                             </h1>
-                            <p className="text-sm text-slate-500">
+                            <p className="text-sm text-slate-500 dark:text-slate-400">
                               {isBn
                                 ? 'ব্যাকগ্রাউন্ড কভার বা প্রোফাইল ছবি পরিবর্তন করতে ক্যামেরা আইকনে ক্লিক করুন।'
                                 : 'Use the camera buttons below to personalize your background banner and profile photo.'}
@@ -1244,7 +1244,7 @@ export function ProfileOnboardingModal({
                           </div>
 
                           {/* Interactive Full-Width Mini Profile Banner */}
-                          <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs">
+                          <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-xs">
                             <div className="relative h-36 sm:h-44 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-900 overflow-hidden">
                               {coverDraft && (
                                 <img
@@ -1277,7 +1277,7 @@ export function ProfileOnboardingModal({
                                     disabled={photoBusy}
                                     onClick={() => setCoverDraft(undefined)}
                                     title={isBn ? 'ব্যাকগ্রাউন্ড ছবি সরান' : 'Remove cover image'}
-                                    className="w-9 h-9 rounded-full bg-white/95 border border-slate-200 shadow-md text-slate-700 hover:text-red-600 flex items-center justify-center transition-colors"
+                                    className="w-9 h-9 rounded-full bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 shadow-md text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-red-400 flex items-center justify-center transition-colors"
                                   >
                                     <Trash2 className="w-4 h-4" />
                                   </button>
@@ -1289,17 +1289,17 @@ export function ProfileOnboardingModal({
                                   disabled={photoBusy}
                                   onClick={() => coverInputRef.current?.click()}
                                   title={isBn ? 'ব্যাকগ্রাউন্ড ছবি পরিবর্তন করুন' : 'Change background image'}
-                                  className="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-md text-slate-700 hover:text-teal-700 hover:border-teal-300 flex items-center justify-center transition-colors"
+                                  className="w-9 h-9 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-md text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-400 hover:border-teal-300 dark:hover:border-teal-700 flex items-center justify-center transition-colors"
                                 >
                                   <Camera className="w-4 h-4" />
                                 </motion.button>
                               </div>
                             </div>
 
-                            <div className="px-5 pb-5">
-                              <div className="flex items-end justify-between -mt-12 mb-3">
+                            <div className="px-4 sm:px-5 pb-5">
+                              <div className="flex flex-wrap items-end justify-between gap-2 -mt-12 mb-3">
                                 <div className="relative z-10">
-                                  <div className="w-24 h-24 rounded-full overflow-hidden ring-4 ring-white bg-gradient-to-br from-slate-900 via-slate-800 to-teal-800 text-white flex items-center justify-center text-2xl font-bold shadow-lg">
+                                  <div className="w-24 h-24 rounded-full overflow-hidden ring-4 ring-white dark:ring-slate-900 bg-gradient-to-br from-slate-900 via-slate-800 to-teal-800 text-white flex items-center justify-center text-2xl font-bold shadow-lg">
                                     {avatarDraft ? (
                                       <img
                                         src={avatarDraft}
@@ -1325,13 +1325,13 @@ export function ProfileOnboardingModal({
                                     disabled={photoBusy}
                                     onClick={() => avatarInputRef.current?.click()}
                                     title={isBn ? 'প্রোফাইল ছবি পরিবর্তন করুন' : 'Change profile photo'}
-                                    className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border border-slate-200 shadow-md text-slate-700 hover:text-teal-700 flex items-center justify-center transition-colors"
+                                    className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-md text-slate-700 dark:text-slate-200 hover:text-teal-700 dark:hover:text-teal-400 flex items-center justify-center transition-colors"
                                   >
                                     <Camera className="w-4 h-4" />
                                   </motion.button>
                                 </div>
 
-                                <span className="text-xs font-medium text-slate-500">
+                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                                   {photoBusy
                                     ? isBn
                                       ? 'ছবি প্রসেস হচ্ছে...'
@@ -1342,10 +1342,10 @@ export function ProfileOnboardingModal({
                                 </span>
                               </div>
 
-                              <p className="text-base font-bold text-slate-900">
+                              <p className="text-base font-bold text-slate-900 dark:text-slate-100">
                                 {name || user.name}
                               </p>
-                              <p className="text-xs text-teal-800 font-medium mt-0.5">
+                              <p className="text-xs text-teal-800 dark:text-teal-400 font-medium mt-0.5">
                                 {[roleTitle, position, organization].filter(Boolean).join(' · ') ||
                                   headline ||
                                   (isBn ? 'অপটিমাইজেশন প্রোফাইল' : 'Optimization Profile')}
@@ -1358,20 +1358,20 @@ export function ProfileOnboardingModal({
                   </AnimatePresence>
 
                   {/* Bottom Step Controls */}
-                  <div className="pt-6 mt-6 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <div className="pt-6 mt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       {step > 1 ? (
                         <Button
                           type="button"
                           variant="outline"
                           onClick={() => goToStep((step - 1) as StepNumber)}
-                          className="h-11 px-4 rounded-xl text-xs font-semibold"
+                          className="h-11 px-4 rounded-xl text-xs font-semibold dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
                           <span>{isBn ? 'আগের ধাপ' : 'Back'}</span>
                         </Button>
                       ) : (
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-slate-400 dark:text-slate-500">
                           {isBn ? 'সব তথ্য পরে এডিট করা যাবে' : 'Editable anytime later'}
                         </span>
                       )}
@@ -1383,7 +1383,7 @@ export function ProfileOnboardingModal({
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.97 }}
                         onClick={handleNextStep}
-                        className="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm"
+                        className="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm"
                       >
                         <span>{isBn ? 'পরবর্তী ধাপ' : 'Continue'}</span>
                         <ArrowRight className="w-4 h-4" />
@@ -1395,7 +1395,7 @@ export function ProfileOnboardingModal({
                         whileTap={{ scale: 0.97 }}
                         disabled={saving || photoBusy || celebrating}
                         onClick={() => void handleCompleteSetup()}
-                        className="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm"
+                        className="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm"
                       >
                         <Check className="w-4 h-4" />
                         <span>
@@ -1515,7 +1515,7 @@ export function ProfileOnboardingModal({
                   </div>
 
                   {/* Live Transforming Profile Summary Card */}
-                  <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
                     <div className="relative h-20 bg-gradient-to-r from-slate-950 via-slate-900 to-teal-900 overflow-hidden">
                       {coverDraft && (
                         <img
@@ -1532,7 +1532,7 @@ export function ProfileOnboardingModal({
                       />
                     </div>
                     <div className="px-5 pb-5 -mt-8 space-y-3 relative z-10">
-                      <div className="w-14 h-14 rounded-full overflow-hidden ring-4 ring-white bg-gradient-to-br from-slate-900 via-slate-800 to-teal-800 text-white flex items-center justify-center text-lg font-bold shadow-md">
+                      <div className="w-14 h-14 rounded-full overflow-hidden ring-4 ring-white dark:ring-slate-900 bg-gradient-to-br from-slate-900 via-slate-800 to-teal-800 text-white flex items-center justify-center text-lg font-bold shadow-md">
                         {avatarDraft ? (
                           <img
                             src={avatarDraft}
@@ -1546,31 +1546,31 @@ export function ProfileOnboardingModal({
                       </div>
 
                       <div>
-                        <p className="text-sm font-bold text-slate-900 truncate">
+                        <p className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                           {name || user.name}
                         </p>
-                        <p className="text-xs text-teal-800 font-medium truncate">
+                        <p className="text-xs text-teal-800 dark:text-teal-400 font-medium truncate">
                           {[roleTitle, position, organization].filter(Boolean).join(' · ') ||
                             (isBn ? 'কোম্পানি ও পদবী যোগ করুন' : 'Add company, role & position')}
                         </p>
                         {headline && (
-                          <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{headline}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">{headline}</p>
                         )}
                       </div>
 
-                      <div className="pt-2 border-t border-slate-100 text-[11.5px] text-slate-600 space-y-1">
+                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11.5px] text-slate-600 dark:text-slate-400 space-y-1">
                         {(classification || contractType) && (
                           <p className="truncate">
                             {[classification, contractType].filter(Boolean).join(' · ')}
                           </p>
                         )}
                         {skills.length > 0 && (
-                          <p className="text-slate-700 font-medium line-clamp-2">
+                          <p className="text-slate-700 dark:text-slate-300 font-medium line-clamp-2">
                             {skills.join(' · ')}
                           </p>
                         )}
                         {(certifications.length > 0 || ageInput || contact) && (
-                          <p className="text-slate-500 truncate">
+                          <p className="text-slate-500 dark:text-slate-400 truncate">
                             {[
                               certifications.length > 0
                                 ? `${certifications.length} ${isBn ? 'টি সনদ' : 'certifications'}`

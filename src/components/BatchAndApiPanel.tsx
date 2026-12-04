@@ -210,15 +210,15 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
   return (
     <div className="space-y-6">
       {/* Capability #8: Batch Problem Processor */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-start sm:items-center gap-2.5">
-            <Layers className="w-4 h-4 text-teal-700 mt-0.5 sm:mt-0 shrink-0" />
+            <Layers className="w-4 h-4 text-teal-700 dark:text-teal-400 mt-0.5 sm:mt-0 shrink-0" />
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Batch Problem Processing &amp; CSV Export
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Separate multiple LP/MIP models with <code className="font-mono">=== Name ===</code> headers to parse and solve them sequentially in one server batch call.
               </p>
             </div>
@@ -229,7 +229,7 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
               <button
                 type="button"
                 onClick={exportBatchCsv}
-                className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg flex-1 sm:flex-initial"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg flex-1 sm:flex-initial"
               >
                 <Download className="w-3.5 h-3.5" />
                 Export CSV
@@ -251,11 +251,11 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
           rows={11}
           value={batchText}
           onChange={(e) => setBatchText(e.target.value)}
-          className="w-full p-3 font-mono text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
+          className="w-full p-3 font-mono text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-600"
         />
 
         {batchError && (
-          <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          <div className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
             {batchError}
           </div>
         )}
@@ -269,17 +269,17 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
             transition={{ duration: 0.25 }}
             className="space-y-3"
           >
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 sm:gap-6 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3.5 sm:px-4 py-2.5">
-              <span>Problems Processed: <strong className="font-mono text-slate-900">{batchSummary.total}</strong></span>
-              <span>Solved Optimal/Feasible: <strong className="font-mono text-emerald-700">{batchSummary.optimalCount}</strong></span>
-              <span>Failed / Infeasible: <strong className="font-mono text-red-700">{batchSummary.failedCount}</strong></span>
-              <span>Cumulative Solver Time: <strong className="font-mono text-slate-900">{fmtNum(batchSummary.totalTimeMs, 2)} ms</strong></span>
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 sm:gap-6 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 sm:px-4 py-2.5">
+              <span>Problems Processed: <strong className="font-mono text-slate-900 dark:text-slate-100">{batchSummary.total}</strong></span>
+              <span>Solved Optimal/Feasible: <strong className="font-mono text-emerald-700 dark:text-emerald-400">{batchSummary.optimalCount}</strong></span>
+              <span>Failed / Infeasible: <strong className="font-mono text-red-700 dark:text-red-400">{batchSummary.failedCount}</strong></span>
+              <span>Cumulative Solver Time: <strong className="font-mono text-slate-900 dark:text-slate-100">{fmtNum(batchSummary.totalTimeMs, 2)} ms</strong></span>
             </div>
 
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                  <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                     <th className="py-2 px-3">#</th>
                     <th className="py-2 px-3">Problem</th>
                     <th className="py-2 px-3">Class</th>
@@ -289,20 +289,20 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
                     <th className="py-2 px-3">Decision Vector</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {batchResults.map((r) => (
                     <tr key={r.index}>
-                      <td className="py-2 px-3 font-mono text-slate-500">{r.index}</td>
-                      <td className="py-2 px-3 font-medium text-slate-900">{r.name}</td>
-                      <td className="py-2 px-3 font-mono text-slate-600">{r.problemClass}</td>
-                      <td className="py-2 px-3 font-mono font-semibold text-teal-800">{r.status}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                      <td className="py-2 px-3 font-mono text-slate-500 dark:text-slate-400">{r.index}</td>
+                      <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">{r.name}</td>
+                      <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">{r.problemClass}</td>
+                      <td className="py-2 px-3 font-mono font-semibold text-teal-800 dark:text-teal-300">{r.status}</td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                         {r.objective !== null ? fmtNum(r.objective, 4) : '—'}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-600">
+                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
                         {fmtNum(r.solveTimeMs, 2)}
                       </td>
-                      <td className="py-2 px-3 font-mono text-slate-700 max-w-md truncate">
+                      <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300 max-w-md truncate">
                         {r.errorMessage
                           ? r.errorMessage
                           : Object.entries(r.values)
@@ -319,13 +319,13 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
       </div>
 
       {/* Capability #9: REST API Integration Console */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-2.5">
-            <Terminal className="w-4 h-4 text-slate-700 mt-0.5 sm:mt-0 shrink-0" />
+            <Terminal className="w-4 h-4 text-slate-700 dark:text-slate-300 mt-0.5 sm:mt-0 shrink-0" />
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">REST API Integration &amp; Live Tester</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">REST API Integration &amp; Live Tester</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Programmatic JSON API for ERP pipelines, Python scripts, and CI/CD optimization webhooks.
               </p>
             </div>
@@ -335,7 +335,7 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
             <select
               value={apiEndpoint}
               onChange={(e) => switchApiPreset(e.target.value)}
-              className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900 truncate"
+              className="w-full sm:w-auto max-w-full min-w-0 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 truncate"
             >
               <option value="/api/parse-equations">POST /api/parse-equations</option>
               <option value="/api/transportation/solve">POST /api/transportation/solve</option>
@@ -347,7 +347,7 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
               type="button"
               disabled={apiBusy}
               onClick={testApiEndpoint}
-              className="flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap"
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 dark:hover:bg-teal-500 rounded-lg whitespace-nowrap"
             >
               <Code className="w-3.5 h-3.5" />
               {apiBusy ? 'Sending...' : 'Send Request'}
@@ -357,23 +357,23 @@ export function BatchAndApiPanel({ externalBatch }: BatchAndApiPanelProps = {}) 
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
-            <div className="text-xs font-medium text-slate-600 mb-1">Request JSON Body</div>
+            <div className="text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Request JSON Body</div>
             <textarea
               rows={9}
               value={apiPayload}
               onChange={(e) => setApiPayload(e.target.value)}
               disabled={apiEndpoint === '/api/health' || apiEndpoint === '/api/projects'}
-              className="w-full p-3 font-mono text-xs bg-slate-50 border border-slate-200 rounded-lg disabled:opacity-50"
+              className="w-full p-3 font-mono text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 rounded-lg disabled:opacity-50"
             />
           </div>
           <div>
-            <div className="text-xs font-medium text-slate-600 mb-1">Live JSON Response</div>
+            <div className="text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Live JSON Response</div>
             {apiBusy ? (
               <div className="h-48 sm:h-[212px]">
                 <AiTextSkeleton />
               </div>
             ) : (
-              <pre className="w-full h-48 sm:h-[212px] overflow-auto p-3 font-mono text-xs bg-slate-900 text-slate-100 rounded-lg">
+              <pre className="w-full h-48 sm:h-[212px] overflow-auto p-3 font-mono text-xs bg-slate-900 dark:bg-slate-950 border border-transparent dark:border-slate-800 text-slate-100 rounded-lg">
                 {apiResponse || '// Click "Send Request" to inspect live REST payload'}
               </pre>
             )}

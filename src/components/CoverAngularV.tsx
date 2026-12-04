@@ -94,7 +94,7 @@ export function CoverAngularV({
           >
             <polygon
               points="0,18 1175,18 1300,40 1425,18 2600,18 2600,40 0,40"
-              fill="#ffffff"
+              className="fill-white dark:fill-slate-900 transition-colors duration-200"
             />
             <polyline
               points="0,18 1175,18 1300,39.5 1425,18 2600,18"

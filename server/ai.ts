@@ -524,6 +524,7 @@ export async function debugInfeasibleModel(spec: ModelSpec, result: NormalizedSo
 export interface AiAutomationContext {
   uiLanguage: 'en' | 'bn';
   uiCurrency?: 'BDT' | 'USD';
+  uiTheme?: 'light' | 'dark';
   projects: Array<{ id: string; name: string; domain: string }>;
   activeProject?: {
     id: string;
@@ -542,6 +543,7 @@ export interface PlannedAiAutomation {
   replyLanguage: 'en' | 'bn';
   replyMessage: string;
   targetLanguage?: 'en' | 'bn';
+  targetTheme?: 'light' | 'dark' | 'toggle';
   targetTab?: 'builder' | 'solve' | 'sensitivity' | 'transport' | 'compare';
   targetSubTab?: 'whatif' | 'batch';
   openUiAction?: 'none' | 'create_project' | 'examples_modal';
@@ -890,6 +892,95 @@ function tryFastInstantCommandPlan(
     };
   }
 
+  // 1b. Instant Light / Night (Dark) Mode Switch (single-intent fast path)
+  const hasOtherNavOrSolveIntent =
+    /\b(solve|optimize|sensitivity|studio|builder|compare|transport|assign|batch|project|model|example|template|bangla|english)\b/iu.test(
+      text,
+    );
+  if (!hasOtherNavOrSolveIntent) {
+    const mentionsDarkOrNight = /(night|dark|নাইট|ডার্ক|রাত|অন্ধকার)/iu.test(text);
+    const mentionsLightOrDay = /(light|day|লাইট|দিন|সাদা)/iu.test(text);
+    const mentionsThemeWord = /(theme|mode|মোড|থিম)/iu.test(text);
+    const wantsOff =
+      /\b(off|disable|deactivate|close|stop|bondho|bandho|bad|out)\b/iu.test(text) ||
+      /(অফ|বন্ধ|বাতিল)/iu.test(text);
+    const wantsOn =
+      /\b(on|enable|activate|start|open|switch|set|turn|make|chalu|koro|korun|dao|din)\b/iu.test(
+        text,
+      ) || /(অন|চালু|করো|করুন|দাও|দিন)/iu.test(text);
+    const wantsToggle =
+      /\b(toggle|change|swap|flip|bodlao|poriborton)\b/iu.test(text) ||
+      /(টগল|পরিবর্তন|বদলাও)/iu.test(text);
+
+    if (mentionsDarkOrNight || mentionsLightOrDay || (mentionsThemeWord && wantsToggle)) {
+      let resolvedTheme: 'light' | 'dark' | 'toggle' | null = null;
+
+      if (wantsToggle && !mentionsDarkOrNight && !mentionsLightOrDay) {
+        resolvedTheme = 'toggle';
+      } else if (mentionsDarkOrNight && !mentionsLightOrDay) {
+        if (wantsToggle && !wantsOn && !wantsOff) {
+          resolvedTheme = 'toggle';
+        } else if (wantsOff) {
+          resolvedTheme = 'light';
+        } else {
+          resolvedTheme = 'dark';
+        }
+      } else if (mentionsLightOrDay && !mentionsDarkOrNight) {
+        if (wantsToggle && !wantsOn && !wantsOff) {
+          resolvedTheme = 'toggle';
+        } else if (wantsOff) {
+          resolvedTheme = 'dark';
+        } else {
+          resolvedTheme = 'light';
+        }
+      } else if (wantsToggle) {
+        resolvedTheme = 'toggle';
+      }
+
+      if (resolvedTheme) {
+        const finalVisual =
+          resolvedTheme === 'toggle'
+            ? context.uiTheme === 'dark'
+              ? 'light'
+              : 'dark'
+            : resolvedTheme;
+
+        const isBnThemeReply =
+          /[\u0980-\u09FF]/.test(text) ||
+          /\b(koro|korun|chalu|bondho|bandho|dao|din|bhai|ekto|please|kore|korbo)\b/i.test(
+            text,
+          ) ||
+          context.uiLanguage === 'bn';
+        const effectiveLang: 'en' | 'bn' = isBnThemeReply ? 'bn' : 'en';
+
+        return {
+          actionType: 'NAVIGATE_AND_CONFIGURE',
+          replyLanguage: effectiveLang,
+          replyMessage:
+            finalVisual === 'dark'
+              ? effectiveLang === 'bn'
+                ? 'নাইট মোড (ডার্ক থিম) চালু করা হয়েছে।'
+                : 'Night mode (dark theme) turned on.'
+              : effectiveLang === 'bn'
+                ? 'লাইট মোড চালু করা হয়েছে।'
+                : 'Light mode turned on.',
+          targetTheme: resolvedTheme,
+          openUiAction: 'none',
+          reasoningSteps:
+            effectiveLang === 'bn'
+              ? [
+                  `ইউজারের নির্দেশ (${finalVisual === 'dark' ? 'নাইট মোড চালু' : 'লাইট মোড চালু'}) শনাক্ত করা হয়েছে`,
+                  'পুরো ওয়ার্কস্পেস ইন্টারফেসের থিম তাৎক্ষণিক পরিবর্তন করা হয়েছে',
+                ]
+              : [
+                  `Detected appearance switch request (${finalVisual} mode)`,
+                  `Applied ${finalVisual} theme across workspace surfaces`,
+                ],
+        };
+      }
+    }
+  }
+
   // 2. Instant Solve Active Project
   if (
     context.activeProject &&
@@ -994,6 +1085,7 @@ export async function planAiAutomation(
   const compactContext = {
     uiLanguage: context.uiLanguage,
     uiCurrency: context.uiCurrency || 'BDT',
+    uiTheme: context.uiTheme || 'light',
     projects: context.projects.slice(0, 12),
     activeProject: context.activeProject
       ? {
@@ -1044,10 +1136,15 @@ Choose the single best actionType from:
 8. "RUN_ASSIGNMENT": User describes assigning N workers/agents/machines to tasks/jobs to minimize cost/time or maximize profit/score (LP-12 Hungarian Assignment). Populate "assignmentInput" cleanly and set targetTab="transport".
 9. "RUN_BATCH_SOLVE": User gives multiple optimization problems to solve in one batch, or asks to run batch equations. Populate "batchItems" with algebraic LP equation strings (e.g. "Maximize Z = 40x + 30y\\n2x + y <= 100\\nx, y >= 0") and set targetTab="compare", targetSubTab="batch".
 10. "DELETE_PROJECT": User explicitly asks to delete a project. Set "deleteProjectTarget" to the project ID or name.
-11. "NAVIGATE_AND_CONFIGURE": User asks to switch language ("Bangla koro" / "Switch to English"), switch views/tabs (builder, solve, sensitivity, transport, compare), open New Project studio manually, or open Examples modal.
+11. "NAVIGATE_AND_CONFIGURE": User asks to switch language ("Bangla koro" / "Switch to English"), switch appearance theme ("Night mode on koro", "Dark mode off koro", "Light mode on/off koro", "নাইট মোড চালু/বন্ধ করো"), switch views/tabs (builder, solve, sensitivity, transport, compare), open New Project studio manually, or open Examples modal.
 
 Important Rules:
 - Always match replyLanguage ("bn" or "en") to the user's instruction language (Bengali or Banglish -> "bn"; English -> "en", unless the user explicitly requested a specific output language).
+- When the user asks to turn Light mode or Night/Dark mode ON or OFF (even alongside another action like solving or navigating), set "targetTheme":
+  * "Night/Dark mode on" OR "Light mode off" -> "dark"
+  * "Light mode on" OR "Night/Dark mode off" -> "light"
+  * "Toggle theme" -> "toggle"
+  * Otherwise -> "keep"
 - For replyMessage, write a clear, friendly confirmation in Bengali (বাংলা) when replyLanguage="bn", or English when replyLanguage="en".
 - Populate "reasoningSteps" with 3 to 5 concise, transparent step-by-step thought traces (1 short sentence each, matching replyLanguage) showing how you interpreted the instruction, identified variables/constraints/currency, and chose the exact action.
 - For LP/MIP variable names in modelSpec, always use valid snake_case identifiers starting with a letter (e.g., x1, shirt, bond_a). Every variable in objectiveTerms and constraint terms MUST appear in variables.
@@ -1061,6 +1158,7 @@ Return valid JSON matching this structure:
   "replyMessage": "string",
   "reasoningSteps": ["step 1", "step 2", "step 3"],
   "targetLanguage": "en | bn | keep",
+  "targetTheme": "light | dark | toggle | keep",
   "targetTab": "builder | solve | sensitivity | transport | compare | keep",
   "targetSubTab": "whatif | batch | keep",
   "openUiAction": "none | create_project | examples_modal",
@@ -1089,6 +1187,7 @@ Return valid JSON matching this structure:
     replyLanguage?: string;
     replyMessage?: string;
     targetLanguage?: string;
+    targetTheme?: string;
     targetTab?: string;
     targetSubTab?: string;
     openUiAction?: string;
@@ -1134,6 +1233,12 @@ Return valid JSON matching this structure:
       ? parsed.reasoningSteps.map((s) => String(s).trim()).filter(Boolean).slice(0, 6)
       : undefined,
     targetLanguage: parsed.targetLanguage === 'en' || parsed.targetLanguage === 'bn' ? parsed.targetLanguage : undefined,
+    targetTheme:
+      parsed.targetTheme === 'light' ||
+      parsed.targetTheme === 'dark' ||
+      parsed.targetTheme === 'toggle'
+        ? parsed.targetTheme
+        : undefined,
     targetTab: parsed.targetTab && validTabs.has(parsed.targetTab) ? (parsed.targetTab as PlannedAiAutomation['targetTab']) : undefined,
     targetSubTab:
       parsed.targetSubTab && validSubTabs.has(parsed.targetSubTab)

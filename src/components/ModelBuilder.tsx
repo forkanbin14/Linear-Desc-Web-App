@@ -356,8 +356,8 @@ export function ModelBuilder({
   return (
     <div className="space-y-5">
       {/* Toolbar: Sub-tabs + Excel I/O + Commit Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto no-scrollbar snap-x snap-mandatory max-w-full w-full sm:w-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 transition-colors duration-200">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-x-auto no-scrollbar snap-x snap-mandatory max-w-full w-full sm:w-auto">
           {(
             [
               { id: 'grid', label: t.builder.tabular, icon: null },
@@ -372,14 +372,14 @@ export function ModelBuilder({
               type="button"
               onClick={() => (item.id === 'code' ? handleOpenCodeTab() : setTab(item.id))}
               className={`relative flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium rounded-md transition-colors duration-100 whitespace-nowrap shrink-0 snap-start ${
-                tab === item.id ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                tab === item.id ? 'text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               {tab === item.id && (
                 <motion.span
                   layoutId="builder-tab-pill"
                   transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
-                  className="absolute inset-0 bg-white rounded-md shadow-xs"
+                  className="absolute inset-0 bg-white dark:bg-teal-600 rounded-md shadow-xs"
                 />
               )}
               <span className="relative z-10 flex items-center gap-1.5">
@@ -400,25 +400,25 @@ export function ModelBuilder({
           />
           <a
             href={`/api/models/${versionId}/export/xlsx-template`}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap flex-1 sm:flex-initial active:scale-[0.98]"
+            className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap flex-1 sm:flex-initial active:scale-[0.98]"
           >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
+            <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
             {t.builder.excelTemplate}
           </a>
           <button
             type="button"
             disabled={excelBusy}
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap flex-1 sm:flex-initial active:scale-[0.98]"
+            className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap flex-1 sm:flex-initial active:scale-[0.98]"
           >
-            <Upload className="w-3.5 h-3.5 text-teal-700" />
+            <Upload className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
             {excelBusy ? t.actions.solving : t.builder.importExcel}
           </button>
         </div>
       </div>
 
       {excelError && (
-        <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-xs text-red-700 flex items-center gap-2">
+        <div className="bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>Excel Import Error: {excelError}</span>
         </div>
@@ -426,9 +426,9 @@ export function ModelBuilder({
 
       {/* Unsaved Version Commit Banner */}
       {isDirty && (
-        <div className="bg-amber-50/70 border border-amber-200 rounded-xl px-3.5 sm:px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-start sm:items-center gap-2 text-xs text-amber-900">
-            <GitCommitHorizontal className="w-4 h-4 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
+        <div className="bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/70 rounded-xl px-3.5 sm:px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-2 text-xs text-amber-900 dark:text-amber-200">
+            <GitCommitHorizontal className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
             <span>
               Uncommitted edits on draft (base v{versionNumber}). Save an immutable version before solving to preserve audit reproducibility.
             </span>
@@ -439,12 +439,12 @@ export function ModelBuilder({
               value={commitMsg}
               onChange={(e) => setCommitMsg(e.target.value)}
               placeholder="Commit note (e.g., Tightened Capex to $14M)"
-              className="px-3 py-1.5 text-xs bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 w-full sm:w-64"
+              className="px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600 w-full sm:w-64"
             />
             <button
               type="button"
               onClick={onRevertDraft}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg whitespace-nowrap"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Revert
@@ -465,21 +465,21 @@ export function ModelBuilder({
       )}
 
       {/* Validation Status Summary */}
-      <div className="bg-white border border-slate-200 rounded-xl px-3.5 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-600">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-600 dark:text-slate-400">
           {validation.valid ? (
-            <span className="flex items-center gap-1.5 font-semibold text-emerald-700">
+            <span className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="w-4 h-4" />
               {t.builder.validOk}
             </span>
           ) : (
-            <span className="flex items-center gap-1.5 font-semibold text-red-700">
+            <span className="flex items-center gap-1.5 font-semibold text-red-700 dark:text-red-400">
               <AlertTriangle className="w-4 h-4" />
               {t.builder.validErr}
             </span>
           )}
           <span aria-hidden="true">·</span>
-          <span>Class: <strong className="font-mono text-slate-900">{validation.problemClass}</strong></span>
+          <span>Class: <strong className="font-mono text-slate-900 dark:text-slate-100">{validation.problemClass}</strong></span>
           <span aria-hidden="true">·</span>
           <span className="font-mono tabular-nums">{validation.numVars} vars ({validation.numBinary} bin, {validation.numInteger} int)</span>
           <span aria-hidden="true">·</span>
@@ -492,15 +492,15 @@ export function ModelBuilder({
       </div>
 
       {validation.issues.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
-          <div className="text-xs font-semibold text-slate-700">Pre-Solve Diagnostics ({validation.issues.length})</div>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-2">
+          <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">Pre-Solve Diagnostics ({validation.issues.length})</div>
           {validation.issues.map((issue, i) => (
             <div
               key={`${issue.code}_${i}`}
               className={`text-xs px-3 py-2 rounded-lg flex items-start gap-2 ${
                 issue.severity === 'error'
-                  ? 'bg-red-50 text-red-800 border border-red-200'
-                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                  ? 'bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-900'
+                  : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900'
               }`}
             >
               <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
@@ -516,22 +516,22 @@ export function ModelBuilder({
       {tab === 'grid' && (
         <div className="space-y-5">
           {/* Objective Header Card */}
-          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">Objective Function</h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Objective Function</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Configure optimization direction, constant offset, and linear or quadratic objective terms.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg flex-1 sm:flex-initial">
+                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg flex-1 sm:flex-initial">
                   <button
                     type="button"
                     disabled={readOnly}
                     onClick={() => onChangeSpec({ ...spec, objective: { ...spec.objective, sense: 'max' } })}
                     className={`flex-1 sm:flex-initial px-3 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 text-xs font-medium rounded-md transition-colors ${
-                      spec.objective.sense === 'max' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                      spec.objective.sense === 'max' ? 'bg-white dark:bg-teal-600 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
                     Maximize
@@ -541,13 +541,13 @@ export function ModelBuilder({
                     disabled={readOnly}
                     onClick={() => onChangeSpec({ ...spec, objective: { ...spec.objective, sense: 'min' } })}
                     className={`flex-1 sm:flex-initial px-3 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 text-xs font-medium rounded-md transition-colors ${
-                      spec.objective.sense === 'min' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                      spec.objective.sense === 'min' ? 'bg-white dark:bg-teal-600 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
                     Minimize
                   </button>
                 </div>
-                <label className="flex items-center gap-1.5 text-xs text-slate-600">
+                <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
                   <span>Offset</span>
                   <input
                     type="number"
@@ -559,7 +559,7 @@ export function ModelBuilder({
                         objective: { ...spec.objective, offset: Number(e.target.value) || 0 },
                       })
                     }
-                    className="w-24 px-2 py-1.5 sm:py-1 text-xs font-mono text-right bg-slate-50 border border-slate-200 rounded-md"
+                    className="w-24 px-2 py-1.5 sm:py-1 text-xs font-mono text-right bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-md"
                   />
                 </label>
               </div>
@@ -567,17 +567,17 @@ export function ModelBuilder({
           </div>
 
           {/* Decision Variables: Mobile Card Stack + Desktop Grid */}
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Decision Variables ({spec.variables.length})</h3>
-                <p className="text-xs text-slate-500">Bounds, variable domain, and objective coefficient per decision variable.</p>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Decision Variables ({spec.variables.length})</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Bounds, variable domain, and objective coefficient per decision variable.</p>
               </div>
               {!readOnly && (
                 <button
                   type="button"
                   onClick={addVariable}
-                  className="flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors whitespace-nowrap active:scale-95"
+                  className="flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-teal-200 dark:border-teal-800 rounded-lg transition-colors whitespace-nowrap active:scale-95"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Variable
@@ -586,22 +586,22 @@ export function ModelBuilder({
             </div>
 
             {/* Mobile Card Stack (< 640px) */}
-            <div className="sm:hidden p-3 space-y-2.5 bg-slate-50/40">
+            <div className="sm:hidden p-3 space-y-2.5 bg-slate-50/40 dark:bg-slate-950/40">
               {spec.variables.map((v, idx) => (
-                <div key={`${idx}_${v.name}`} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5 text-xs">
+                <div key={`${idx}_${v.name}`} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2.5 text-xs">
                   <div className="flex items-center gap-2">
                     <div className="flex-1 min-w-0">
-                      <span className="text-[11px] font-medium text-slate-500 block mb-1">Variable</span>
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Variable</span>
                       <input
                         type="text"
                         disabled={readOnly}
                         value={v.name}
                         onChange={(e) => updateVariable(idx, { name: e.target.value })}
-                        className="w-full px-2.5 py-2 font-mono text-slate-900 bg-slate-50 border border-slate-200 focus:border-teal-600 focus:bg-white rounded-lg focus:outline-none"
+                        className="w-full px-2.5 py-2 font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-teal-600 focus:bg-white dark:focus:bg-slate-950 rounded-lg focus:outline-none"
                       />
                     </div>
                     <div className="w-32 shrink-0">
-                      <span className="text-[11px] font-medium text-slate-500 block mb-1">Type</span>
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Type</span>
                       <select
                         disabled={readOnly}
                         value={v.type}
@@ -613,7 +613,7 @@ export function ModelBuilder({
                             ub: nextType === 'binary' ? 1 : v.ub,
                           });
                         }}
-                        className="w-full px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:border-teal-600"
+                        className="w-full px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:border-teal-600"
                       >
                         <option value="continuous">Continuous</option>
                         <option value="integer">Integer</option>
@@ -625,7 +625,7 @@ export function ModelBuilder({
                         type="button"
                         onClick={() => removeVariable(idx)}
                         aria-label={`Delete ${v.name}`}
-                        className="mt-5 p-2 text-slate-400 hover:text-red-600 rounded-lg shrink-0"
+                        className="mt-5 p-2 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -634,7 +634,7 @@ export function ModelBuilder({
 
                   <div className="grid grid-cols-3 gap-2">
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 block mb-1">Lower Bound</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Lower Bound</span>
                       <input
                         type="text"
                         disabled={readOnly || v.type === 'binary'}
@@ -645,11 +645,11 @@ export function ModelBuilder({
                           if (raw === '' || raw === '-inf') updateVariable(idx, { lb: null });
                           else if (!Number.isNaN(Number(raw))) updateVariable(idx, { lb: Number(raw) });
                         }}
-                        className="w-full px-2 py-1.5 font-mono text-right bg-slate-50 border border-slate-200 focus:border-teal-600 rounded-lg focus:outline-none disabled:opacity-50"
+                        className="w-full px-2 py-1.5 font-mono text-right bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:border-teal-600 rounded-lg focus:outline-none disabled:opacity-50"
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 block mb-1">Upper Bound</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Upper Bound</span>
                       <input
                         type="text"
                         disabled={readOnly || v.type === 'binary'}
@@ -660,43 +660,43 @@ export function ModelBuilder({
                           if (raw === '' || raw === 'inf' || raw === '+inf') updateVariable(idx, { ub: null });
                           else if (!Number.isNaN(Number(raw))) updateVariable(idx, { ub: Number(raw) });
                         }}
-                        className="w-full px-2 py-1.5 font-mono text-right bg-slate-50 border border-slate-200 focus:border-teal-600 rounded-lg focus:outline-none disabled:opacity-50"
+                        className="w-full px-2 py-1.5 font-mono text-right bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:border-teal-600 rounded-lg focus:outline-none disabled:opacity-50"
                       />
                     </label>
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 block mb-1">Obj Coef</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Obj Coef</span>
                       <input
                         type="number"
                         step="any"
                         disabled={readOnly}
                         value={spec.objective.terms[v.name] ?? 0}
                         onChange={(e) => updateObjCoef(v.name, e.target.value)}
-                        className="w-full px-2 py-1.5 font-mono text-right bg-slate-50 border border-slate-200 focus:border-teal-600 rounded-lg focus:outline-none"
+                        className="w-full px-2 py-1.5 font-mono text-right bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:border-teal-600 rounded-lg focus:outline-none"
                       />
                     </label>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2">
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 block mb-1">Unit</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Unit</span>
                       <input
                         type="text"
                         disabled={readOnly}
                         value={v.unit ?? ''}
                         placeholder="unit"
                         onChange={(e) => updateVariable(idx, { unit: e.target.value })}
-                        className="w-full px-2 py-1.5 text-slate-600 bg-slate-50 border border-slate-200 focus:border-teal-600 rounded-lg focus:outline-none"
+                        className="w-full px-2 py-1.5 text-slate-600 dark:text-slate-200 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-teal-600 rounded-lg focus:outline-none"
                       />
                     </label>
                     <label className="block col-span-2">
-                      <span className="text-[11px] text-slate-500 block mb-1">Description</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Description</span>
                       <input
                         type="text"
                         disabled={readOnly}
                         value={v.description ?? ''}
                         placeholder="Business description"
                         onChange={(e) => updateVariable(idx, { description: e.target.value })}
-                        className="w-full px-2 py-1.5 text-slate-600 bg-slate-50 border border-slate-200 focus:border-teal-600 rounded-lg focus:outline-none"
+                        className="w-full px-2 py-1.5 text-slate-600 dark:text-slate-200 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-teal-600 rounded-lg focus:outline-none"
                       />
                     </label>
                   </div>
@@ -708,7 +708,7 @@ export function ModelBuilder({
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500">
+                  <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
                     <th className="py-2.5 px-3">Variable Name</th>
                     <th className="py-2.5 px-3">Type</th>
                     <th className="py-2.5 px-3 text-right">Lower Bound</th>
@@ -719,16 +719,16 @@ export function ModelBuilder({
                     {!readOnly && <th className="py-2.5 px-3 w-10"></th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                   {spec.variables.map((v, idx) => (
-                    <tr key={`${idx}_${v.name}`} className="hover:bg-slate-50/70">
+                    <tr key={`${idx}_${v.name}`} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                       <td className="py-1.5 px-3">
                         <input
                           type="text"
                           disabled={readOnly}
                           value={v.name}
                           onChange={(e) => updateVariable(idx, { name: e.target.value })}
-                          className="w-full min-w-[140px] px-2 py-1 font-mono text-slate-900 bg-transparent border border-transparent hover:border-slate-200 focus:border-teal-600 focus:bg-white rounded focus:outline-none"
+                          className="w-full min-w-[140px] px-2 py-1 font-mono text-slate-900 dark:text-slate-100 bg-transparent border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-teal-600 focus:bg-white dark:focus:bg-slate-950 rounded focus:outline-none"
                         />
                       </td>
                       <td className="py-1.5 px-3">
@@ -743,7 +743,7 @@ export function ModelBuilder({
                               ub: nextType === 'binary' ? 1 : v.ub,
                             });
                           }}
-                          className="px-2 py-1 bg-slate-50 border border-slate-200 rounded text-slate-800 focus:outline-none focus:border-teal-600"
+                          className="px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-slate-800 dark:text-slate-100 focus:outline-none focus:border-teal-600"
                         >
                           <option value="continuous">Continuous</option>
                           <option value="integer">Integer</option>
@@ -761,7 +761,7 @@ export function ModelBuilder({
                             if (raw === '' || raw === '-inf') updateVariable(idx, { lb: null });
                             else if (!Number.isNaN(Number(raw))) updateVariable(idx, { lb: Number(raw) });
                           }}
-                          className="w-20 px-2 py-1 font-mono text-right bg-transparent border border-slate-200 focus:border-teal-600 rounded focus:outline-none disabled:opacity-50"
+                          className="w-20 px-2 py-1 font-mono text-right text-slate-900 dark:text-slate-100 bg-transparent border border-slate-200 dark:border-slate-700 focus:border-teal-600 rounded focus:outline-none disabled:opacity-50"
                         />
                       </td>
                       <td className="py-1.5 px-3 text-right">
@@ -775,7 +775,7 @@ export function ModelBuilder({
                             if (raw === '' || raw === 'inf' || raw === '+inf') updateVariable(idx, { ub: null });
                             else if (!Number.isNaN(Number(raw))) updateVariable(idx, { ub: Number(raw) });
                           }}
-                          className="w-20 px-2 py-1 font-mono text-right bg-transparent border border-slate-200 focus:border-teal-600 rounded focus:outline-none disabled:opacity-50"
+                          className="w-20 px-2 py-1 font-mono text-right text-slate-900 dark:text-slate-100 bg-transparent border border-slate-200 dark:border-slate-700 focus:border-teal-600 rounded focus:outline-none disabled:opacity-50"
                         />
                       </td>
                       <td className="py-1.5 px-3 text-right">
@@ -785,7 +785,7 @@ export function ModelBuilder({
                           disabled={readOnly}
                           value={spec.objective.terms[v.name] ?? 0}
                           onChange={(e) => updateObjCoef(v.name, e.target.value)}
-                          className="w-24 px-2 py-1 font-mono text-right bg-transparent border border-slate-200 focus:border-teal-600 rounded focus:outline-none"
+                          className="w-24 px-2 py-1 font-mono text-right text-slate-900 dark:text-slate-100 bg-transparent border border-slate-200 dark:border-slate-700 focus:border-teal-600 rounded focus:outline-none"
                         />
                       </td>
                       <td className="py-1.5 px-3">
@@ -795,7 +795,7 @@ export function ModelBuilder({
                           value={v.unit ?? ''}
                           placeholder="unit"
                           onChange={(e) => updateVariable(idx, { unit: e.target.value })}
-                          className="w-20 px-2 py-1 text-slate-600 bg-transparent border border-transparent hover:border-slate-200 focus:border-teal-600 rounded focus:outline-none"
+                          className="w-20 px-2 py-1 text-slate-600 dark:text-slate-300 bg-transparent border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-teal-600 rounded focus:outline-none"
                         />
                       </td>
                       <td className="py-1.5 px-3">
@@ -805,7 +805,7 @@ export function ModelBuilder({
                           value={v.description ?? ''}
                           placeholder="Business description"
                           onChange={(e) => updateVariable(idx, { description: e.target.value })}
-                          className="w-full min-w-[180px] px-2 py-1 text-slate-600 bg-transparent border border-transparent hover:border-slate-200 focus:border-teal-600 rounded focus:outline-none"
+                          className="w-full min-w-[180px] px-2 py-1 text-slate-600 dark:text-slate-300 bg-transparent border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-teal-600 rounded focus:outline-none"
                         />
                       </td>
                       {!readOnly && (
@@ -813,7 +813,7 @@ export function ModelBuilder({
                           <button
                             type="button"
                             onClick={() => removeVariable(idx)}
-                            className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
+                            className="p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded transition-colors"
                             title="Delete variable"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -828,17 +828,17 @@ export function ModelBuilder({
           </div>
 
           {/* Constraints: Mobile Card Stack + Desktop Grid */}
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Linear Constraints ({spec.constraints.length})</h3>
-                <p className="text-xs text-slate-500">Edit constraint limits (RHS), sense, or switch to Coefficient Matrix for dense grid editing.</p>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Linear Constraints ({spec.constraints.length})</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Edit constraint limits (RHS), sense, or switch to Coefficient Matrix for dense grid editing.</p>
               </div>
               {!readOnly && (
                 <button
                   type="button"
                   onClick={addConstraint}
-                  className="flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors whitespace-nowrap active:scale-95"
+                  className="flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-teal-200 dark:border-teal-800 rounded-lg transition-colors whitespace-nowrap active:scale-95"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Constraint
@@ -847,7 +847,7 @@ export function ModelBuilder({
             </div>
 
             {/* Mobile Card Stack (< 640px) */}
-            <div className="sm:hidden p-3 space-y-2.5 bg-slate-50/40">
+            <div className="sm:hidden p-3 space-y-2.5 bg-slate-50/40 dark:bg-slate-950/40">
               {spec.constraints.map((c, cIdx) => {
                 const expr = Object.entries(c.terms)
                   .filter(([, val]) => val !== 0)
@@ -858,16 +858,16 @@ export function ModelBuilder({
                   })
                   .join('');
                 return (
-                  <div key={`${cIdx}_${c.name}`} className="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5 text-xs">
+                  <div key={`${cIdx}_${c.name}`} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2.5 text-xs">
                     <div className="flex items-center gap-2">
                       <div className="flex-1 min-w-0">
-                        <span className="text-[11px] font-medium text-slate-500 block mb-1">Constraint Name</span>
+                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">Constraint Name</span>
                         <input
                           type="text"
                           disabled={readOnly}
                           value={c.name}
                           onChange={(e) => updateConstraint(cIdx, { name: e.target.value })}
-                          className="w-full px-2.5 py-2 font-mono text-slate-900 bg-slate-50 border border-slate-200 focus:border-teal-600 focus:bg-white rounded-lg focus:outline-none"
+                          className="w-full px-2.5 py-2 font-mono text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-teal-600 focus:bg-white dark:focus:bg-slate-950 rounded-lg focus:outline-none"
                         />
                       </div>
                       {!readOnly && (
@@ -875,25 +875,25 @@ export function ModelBuilder({
                           type="button"
                           onClick={() => removeConstraint(cIdx)}
                           aria-label={`Delete ${c.name}`}
-                          className="mt-5 p-2 text-slate-400 hover:text-red-600 rounded-lg shrink-0"
+                          className="mt-5 p-2 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg shrink-0"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       )}
                     </div>
 
-                    <div className="px-2.5 py-1.5 bg-slate-50 border border-slate-200/80 rounded-lg font-mono text-[11px] text-slate-700 break-words">
-                      {expr || <span className="text-slate-400">0 (edit in Matrix tab)</span>}
+                    <div className="px-2.5 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 rounded-lg font-mono text-[11px] text-slate-700 dark:text-slate-300 break-words">
+                      {expr || <span className="text-slate-400 dark:text-slate-500">0 (edit in Matrix tab)</span>}
                     </div>
 
                     <div className="grid grid-cols-3 gap-2">
                       <label className="block">
-                        <span className="text-[11px] text-slate-500 block mb-1">Sense</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Sense</span>
                         <select
                           disabled={readOnly}
                           value={c.sense}
                           onChange={(e) => updateConstraint(cIdx, { sense: e.target.value as ConstraintSense })}
-                          className="w-full px-2 py-1.5 font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+                          className="w-full px-2 py-1.5 font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
                         >
                           <option value="<=">&le;</option>
                           <option value=">=">&ge;</option>
@@ -901,27 +901,27 @@ export function ModelBuilder({
                         </select>
                       </label>
                       <label className="block col-span-2">
-                        <span className="text-[11px] text-slate-500 block mb-1">RHS Limit</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">RHS Limit</span>
                         <input
                           type="number"
                           step="any"
                           disabled={readOnly}
                           value={c.rhs}
                           onChange={(e) => updateConstraint(cIdx, { rhs: Number(e.target.value) || 0 })}
-                          className="w-full px-2.5 py-1.5 font-mono text-right bg-slate-50 border border-slate-200 focus:border-teal-600 rounded-lg focus:outline-none"
+                          className="w-full px-2.5 py-1.5 font-mono text-right bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:border-teal-600 rounded-lg focus:outline-none"
                         />
                       </label>
                     </div>
 
                     <label className="block">
-                      <span className="text-[11px] text-slate-500 block mb-1">Description</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Description</span>
                       <input
                         type="text"
                         disabled={readOnly}
                         value={c.description ?? ''}
                         placeholder="Description"
                         onChange={(e) => updateConstraint(cIdx, { description: e.target.value })}
-                        className="w-full px-2.5 py-1.5 text-slate-600 bg-slate-50 border border-slate-200 focus:border-teal-600 rounded-lg focus:outline-none"
+                        className="w-full px-2.5 py-1.5 text-slate-600 dark:text-slate-200 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-teal-600 rounded-lg focus:outline-none"
                       />
                     </label>
                   </div>
@@ -933,7 +933,7 @@ export function ModelBuilder({
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500">
+                  <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
                     <th className="py-2.5 px-3">Constraint Name</th>
                     <th className="py-2.5 px-3">Linear Expression (LHS)</th>
                     <th className="py-2.5 px-3 w-24">Sense</th>
@@ -942,7 +942,7 @@ export function ModelBuilder({
                     {!readOnly && <th className="py-2.5 px-3 w-10"></th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                   {spec.constraints.map((c, cIdx) => {
                     const expr = Object.entries(c.terms)
                       .filter(([, val]) => val !== 0)
@@ -953,19 +953,19 @@ export function ModelBuilder({
                       })
                       .join('');
                     return (
-                      <tr key={`${cIdx}_${c.name}`} className="hover:bg-slate-50/70">
+                      <tr key={`${cIdx}_${c.name}`} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                         <td className="py-2 px-3">
                           <input
                             type="text"
                             disabled={readOnly}
                             value={c.name}
                             onChange={(e) => updateConstraint(cIdx, { name: e.target.value })}
-                            className="w-full min-w-[140px] px-2 py-1 font-mono text-slate-900 bg-transparent border border-transparent hover:border-slate-200 focus:border-teal-600 rounded focus:outline-none"
+                            className="w-full min-w-[140px] px-2 py-1 font-mono text-slate-900 dark:text-slate-100 bg-transparent border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-teal-600 rounded focus:outline-none"
                           />
                         </td>
-                        <td className="py-2 px-3 font-mono text-slate-700 max-w-md">
+                        <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300 max-w-md">
                           <div className="truncate" title={expr || '0'}>
-                            {expr || <span className="text-slate-400">0 (edit in Matrix tab)</span>}
+                            {expr || <span className="text-slate-400 dark:text-slate-500">0 (edit in Matrix tab)</span>}
                           </div>
                         </td>
                         <td className="py-2 px-3">
@@ -973,7 +973,7 @@ export function ModelBuilder({
                             disabled={readOnly}
                             value={c.sense}
                             onChange={(e) => updateConstraint(cIdx, { sense: e.target.value as ConstraintSense })}
-                            className="px-2 py-1 font-mono bg-slate-50 border border-slate-200 rounded text-slate-900"
+                            className="px-2 py-1 font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
                           >
                             <option value="<=">&le;</option>
                             <option value=">=">&ge;</option>
@@ -987,7 +987,7 @@ export function ModelBuilder({
                             disabled={readOnly}
                             value={c.rhs}
                             onChange={(e) => updateConstraint(cIdx, { rhs: Number(e.target.value) || 0 })}
-                            className="w-28 px-2 py-1 font-mono text-right bg-transparent border border-slate-200 focus:border-teal-600 rounded focus:outline-none"
+                            className="w-28 px-2 py-1 font-mono text-right text-slate-900 dark:text-slate-100 bg-transparent border border-slate-200 dark:border-slate-700 focus:border-teal-600 rounded focus:outline-none"
                           />
                         </td>
                         <td className="py-2 px-3">
@@ -997,7 +997,7 @@ export function ModelBuilder({
                             value={c.description ?? ''}
                             placeholder="Description"
                             onChange={(e) => updateConstraint(cIdx, { description: e.target.value })}
-                            className="w-full min-w-[160px] px-2 py-1 text-slate-600 bg-transparent border border-transparent hover:border-slate-200 focus:border-teal-600 rounded focus:outline-none"
+                            className="w-full min-w-[160px] px-2 py-1 text-slate-600 dark:text-slate-300 bg-transparent border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-teal-600 rounded focus:outline-none"
                           />
                         </td>
                         {!readOnly && (
@@ -1005,7 +1005,7 @@ export function ModelBuilder({
                             <button
                               type="button"
                               onClick={() => removeConstraint(cIdx)}
-                              className="p-1 text-slate-400 hover:text-red-600 rounded transition-colors"
+                              className="p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1020,13 +1020,13 @@ export function ModelBuilder({
           </div>
 
           {/* Optional Convex QP Hessian Section */}
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Quadratic Objective Matrix (Convex QP — v2) ({spec.objective.quadraticTerms?.length ?? 0} terms)
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Optional symmetric covariance/Hessian terms for 0.5 · xᵀQx (used in Markowitz Mean-Variance portfolio optimization).
                 </p>
               </div>
@@ -1034,7 +1034,7 @@ export function ModelBuilder({
                 <button
                   type="button"
                   onClick={addQuadraticTerm}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Q Term
@@ -1045,14 +1045,14 @@ export function ModelBuilder({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                    <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                       <th className="py-2 px-3">Variable i</th>
                       <th className="py-2 px-3">Variable j</th>
                       <th className="py-2 px-3 text-right">Q[i,j] Coefficient</th>
                       {!readOnly && <th className="py-2 px-3 w-10"></th>}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {spec.objective.quadraticTerms!.map((qt, qIdx) => (
                       <tr key={qIdx}>
                         <td className="py-1.5 px-3">
@@ -1060,7 +1060,7 @@ export function ModelBuilder({
                             disabled={readOnly}
                             value={qt.var1}
                             onChange={(e) => updateQuadraticTerm(qIdx, { var1: e.target.value })}
-                            className="px-2 py-1 font-mono bg-slate-50 border border-slate-200 rounded"
+                            className="px-2 py-1 font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded"
                           >
                             {spec.variables.map((v) => (
                               <option key={v.name} value={v.name}>{v.name}</option>
@@ -1072,7 +1072,7 @@ export function ModelBuilder({
                             disabled={readOnly}
                             value={qt.var2}
                             onChange={(e) => updateQuadraticTerm(qIdx, { var2: e.target.value })}
-                            className="px-2 py-1 font-mono bg-slate-50 border border-slate-200 rounded"
+                            className="px-2 py-1 font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded"
                           >
                             {spec.variables.map((v) => (
                               <option key={v.name} value={v.name}>{v.name}</option>
@@ -1086,7 +1086,7 @@ export function ModelBuilder({
                             disabled={readOnly}
                             value={qt.coef}
                             onChange={(e) => updateQuadraticTerm(qIdx, { coef: Number(e.target.value) || 0 })}
-                            className="w-28 px-2 py-1 font-mono text-right border border-slate-200 rounded"
+                            className="w-28 px-2 py-1 font-mono text-right bg-transparent border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded"
                           />
                         </td>
                         {!readOnly && (
@@ -1094,7 +1094,7 @@ export function ModelBuilder({
                             <button
                               type="button"
                               onClick={() => removeQuadraticTerm(qIdx)}
-                              className="p-1 text-slate-400 hover:text-red-600"
+                              className="p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1108,17 +1108,17 @@ export function ModelBuilder({
             )}
           </div>
           {/* Live LaTeX Equation Summary */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
-            <div className="text-xs font-semibold text-slate-700">{t.builder.latexPreview}</div>
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs overflow-x-auto space-y-1.5">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-2">
+            <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">{t.builder.latexPreview}</div>
+            <div className="p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-900 dark:text-slate-100 overflow-x-auto space-y-1.5">
               <div><LatexBlock math={specLatex.objectiveLatex} /></div>
-              <div className="text-slate-500">Subject to {spec.constraints.length} constraint(s):</div>
+              <div className="text-slate-500 dark:text-slate-400">Subject to {spec.constraints.length} constraint(s):</div>
               <div className="pl-2 space-y-1">
                 {specLatex.constraintsLatex.slice(0, 6).map((c, idx) => (
                   <div key={idx}><LatexBlock math={c} /></div>
                 ))}
                 {specLatex.constraintsLatex.length > 6 && (
-                  <div className="text-slate-400">... and {specLatex.constraintsLatex.length - 6} more</div>
+                  <div className="text-slate-400 dark:text-slate-500">... and {specLatex.constraintsLatex.length - 6} more</div>
                 )}
               </div>
             </div>
@@ -1128,13 +1128,13 @@ export function ModelBuilder({
 
       {/* TAB 1B: AUTOMATIC MATHEMATICAL EQUATION PARSER (LP-01) */}
       {tab === 'equations' && (
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Automatic Mathematical Equation Detector (LP-01)
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Type standard inequalities, objective functions, non-negativity bounds, or <code className="font-mono">integer: / binary:</code> declarations. Automatically detects variables, coefficients, and renders live LaTeX.
               </p>
             </div>
@@ -1156,13 +1156,13 @@ export function ModelBuilder({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
-            <span className="text-slate-500 font-medium">Examples:</span>
+            <span className="text-slate-500 dark:text-slate-400 font-medium">Examples:</span>
             {EQUATION_PRESETS.map((preset) => (
               <button
                 key={preset.label}
                 type="button"
                 onClick={() => setEquationInput(preset.text)}
-                className="px-2.5 py-1.5 sm:py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md text-slate-700 font-medium"
+                className="px-2.5 py-1.5 sm:py-1 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-md text-slate-700 dark:text-slate-200 font-medium"
               >
                 {preset.label}
               </button>
@@ -1171,19 +1171,19 @@ export function ModelBuilder({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Mathematical System Input (Plain Text / Inequalities)
               </label>
               <textarea
                 rows={10}
                 value={equationInput}
                 onChange={(e) => setEquationInput(e.target.value)}
-                className="w-full p-3 font-mono text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600 leading-relaxed"
+                className="w-full p-3 font-mono text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-600 leading-relaxed"
               />
               {parsedEquations.warnings.length > 0 && (
                 <div className="mt-2 space-y-1">
                   {parsedEquations.warnings.map((w, i) => (
-                    <div key={i} className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2.5 py-1">
+                    <div key={i} className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900 rounded px-2.5 py-1">
                       {w}
                     </div>
                   ))}
@@ -1192,19 +1192,19 @@ export function ModelBuilder({
             </div>
 
             <div className="space-y-3">
-              <div className="text-xs font-medium text-slate-700">
+              <div className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 Detected Structure ({parsedEquations.spec.variables.length} vars · {parsedEquations.spec.constraints.length} constraints)
               </div>
-              <div className="p-3.5 sm:p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-2 text-xs overflow-x-auto">
+              <div className="p-3.5 sm:p-4 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-lg space-y-2 text-xs text-slate-900 dark:text-slate-100 overflow-x-auto">
                 <div><LatexBlock math={parsedEquationLatex.objectiveLatex} /></div>
-                <div className="text-slate-500 font-medium pt-1">Subject to:</div>
+                <div className="text-slate-500 dark:text-slate-400 font-medium pt-1">Subject to:</div>
                 <div className="pl-2 space-y-1.5">
                   {parsedEquationLatex.constraintsLatex.map((ct, i) => (
                     <div key={i}><LatexBlock math={ct} /></div>
                   ))}
                 </div>
                 {parsedEquationLatex.boundsLatex && (
-                  <div className="pt-1 border-t border-slate-200">
+                  <div className="pt-1 border-t border-slate-200 dark:border-slate-800">
                     <LatexBlock math={parsedEquationLatex.boundsLatex} />
                   </div>
                 )}
@@ -1221,31 +1221,31 @@ export function ModelBuilder({
 
       {/* TAB 2: DENSE SPREADSHEET COEFFICIENT MATRIX */}
       {tab === 'matrix' && (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div className="px-3.5 sm:px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">Dense Constraint Coefficient Matrix (A · x)</h3>
-              <p className="text-xs text-slate-500">Excel-style matrix editor: edit any A[i,j] coefficient directly.</p>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Dense Constraint Coefficient Matrix (A · x)</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Excel-style matrix editor: edit any A[i,j] coefficient directly.</p>
             </div>
-            <FileSpreadsheet className="w-4 h-4 text-slate-400 shrink-0" />
+            <FileSpreadsheet className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <th className="py-2.5 px-3 sticky left-0 bg-slate-50 border-r border-slate-200 z-10">Constraint / Row</th>
+                <tr className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+                  <th className="py-2.5 px-3 sticky left-0 bg-slate-50 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 z-10">Constraint / Row</th>
                   {spec.variables.map((v) => (
                     <th key={v.name} className="py-2.5 px-2 font-mono text-right min-w-[92px]">
                       {v.name}
                     </th>
                   ))}
-                  <th className="py-2.5 px-2 text-center border-l border-slate-200">Sense</th>
+                  <th className="py-2.5 px-2 text-center border-l border-slate-200 dark:border-slate-700">Sense</th>
                   <th className="py-2.5 px-3 text-right">RHS</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                <tr className="bg-teal-50/40 font-medium">
-                  <td className="py-2 px-3 sticky left-0 bg-teal-50 border-r border-slate-200 text-teal-900 z-10">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tr className="bg-teal-50/40 dark:bg-teal-950/30 font-medium">
+                  <td className="py-2 px-3 sticky left-0 bg-teal-50 dark:bg-teal-950 border-r border-slate-200 dark:border-slate-700 text-teal-900 dark:text-teal-200 z-10">
                     Objective ({spec.objective.sense.toUpperCase()})
                   </td>
                   {spec.variables.map((v) => (
@@ -1256,16 +1256,16 @@ export function ModelBuilder({
                         disabled={readOnly}
                         value={spec.objective.terms[v.name] ?? 0}
                         onChange={(e) => updateObjCoef(v.name, e.target.value)}
-                        className="w-20 px-1.5 py-1 font-mono text-right bg-white border border-teal-200 rounded focus:outline-none focus:border-teal-600"
+                        className="w-20 px-1.5 py-1 font-mono text-right bg-white dark:bg-slate-950 border border-teal-200 dark:border-teal-800 text-slate-900 dark:text-slate-100 rounded focus:outline-none focus:border-teal-600"
                       />
                     </td>
                   ))}
-                  <td className="py-2 px-2 text-center border-l border-slate-200 font-mono text-teal-800">→</td>
-                  <td className="py-2 px-3 text-right font-mono text-teal-800">opt</td>
+                  <td className="py-2 px-2 text-center border-l border-slate-200 dark:border-slate-700 font-mono text-teal-800 dark:text-teal-400">→</td>
+                  <td className="py-2 px-3 text-right font-mono text-teal-800 dark:text-teal-400">opt</td>
                 </tr>
                 {spec.constraints.map((c, cIdx) => (
-                  <tr key={c.name} className="hover:bg-slate-50">
-                    <td className="py-1.5 px-3 sticky left-0 bg-white border-r border-slate-200 font-mono text-slate-900 z-10">
+                  <tr key={c.name} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td className="py-1.5 px-3 sticky left-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700 font-mono text-slate-900 dark:text-slate-100 z-10">
                       {c.name}
                     </td>
                     {spec.variables.map((v) => {
@@ -1279,16 +1279,18 @@ export function ModelBuilder({
                             value={val}
                             onChange={(e) => updateMatrixCell(cIdx, v.name, e.target.value)}
                             className={`w-20 px-1.5 py-1 font-mono text-right border rounded focus:outline-none focus:border-teal-600 ${
-                              val === 0 ? 'text-slate-300 border-slate-100 bg-slate-50/40' : 'text-slate-900 border-slate-200 bg-white'
+                              val === 0
+                                ? 'text-slate-300 dark:text-slate-600 border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/60'
+                                : 'text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950'
                             }`}
                           />
                         </td>
                       );
                     })}
-                    <td className="py-1.5 px-2 text-center border-l border-slate-200 font-mono">
+                    <td className="py-1.5 px-2 text-center border-l border-slate-200 dark:border-slate-700 font-mono text-slate-700 dark:text-slate-300">
                       {c.sense}
                     </td>
-                    <td className="py-1.5 px-3 text-right font-mono font-medium">
+                    <td className="py-1.5 px-3 text-right font-mono font-medium text-slate-900 dark:text-slate-100">
                       {c.rhs}
                     </td>
                   </tr>
@@ -1301,11 +1303,11 @@ export function ModelBuilder({
 
       {/* TAB 3: INDEXED SET-BASED EXPANDER */}
       {tab === 'indexed' && (
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">Indexed Set-Based Model Expander</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Indexed Set-Based Model Expander</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Define multi-dimensional sets (e.g. Plant × Quarter) and symbolic parameter tables, then expand into flat canonical variables &amp; constraints.
               </p>
             </div>
@@ -1321,7 +1323,7 @@ export function ModelBuilder({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Indexed Sets &amp; Parameter Tables (JSON)
               </label>
               <textarea
@@ -1335,14 +1337,14 @@ export function ModelBuilder({
                     // Allow typing while editing
                   }
                 }}
-                className="w-full p-3 font-mono text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
+                className="w-full p-3 font-mono text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-600"
               />
             </div>
             <div className="space-y-3">
-              <div className="text-xs font-medium text-slate-700">Symbolic Preview</div>
-              <div className="p-3.5 sm:p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-2 text-xs text-slate-700">
+              <div className="text-xs font-medium text-slate-700 dark:text-slate-300">Symbolic Preview</div>
+              <div className="p-3.5 sm:p-4 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-lg space-y-2 text-xs text-slate-700 dark:text-slate-300">
                 <div>
-                  <span className="font-semibold text-slate-900">Sets: </span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">Sets: </span>
                   {Object.entries(indexedDraft.sets).map(([k, vals]) => (
                     <span key={k} className="font-mono mr-3">
                       {k} = [{vals.join(', ')}]
@@ -1350,23 +1352,23 @@ export function ModelBuilder({
                   ))}
                 </div>
                 <div>
-                  <span className="font-semibold text-slate-900">Indexed Variables: </span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">Indexed Variables: </span>
                   {indexedDraft.indexedVariables.map((iv, i) => (
-                    <div key={i} className="font-mono mt-1 text-slate-800">
+                    <div key={i} className="font-mono mt-1 text-slate-800 dark:text-slate-200">
                       {iv.prefix}[{iv.indexSets.join(', ')}] ∈ [{iv.lb ?? '-∞'}, {iv.ub ?? '+∞'}] ({iv.type})
                     </div>
                   ))}
                 </div>
                 <div>
-                  <span className="font-semibold text-slate-900">Indexed Constraints: </span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">Indexed Constraints: </span>
                   {indexedDraft.indexedConstraints.map((ic, i) => (
-                    <div key={i} className="font-mono mt-1 text-slate-800">
+                    <div key={i} className="font-mono mt-1 text-slate-800 dark:text-slate-200">
                       ∀ {ic.forEachSet}: Σ({ic.sumSet}) {ic.coefParam} · {ic.varPrefix} {ic.sense} {ic.rhsParam}
                     </div>
                   ))}
                 </div>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Clicking Expand compiles these Cartesian index tuples into flat canonical variables and constraints ready for HiGHS and version control.
               </p>
             </div>
@@ -1377,14 +1379,14 @@ export function ModelBuilder({
       {/* TAB 4: CANONICAL JSON & CPLEX LP PREVIEW */}
       {tab === 'code' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900">Canonical JSON Model Spec</h3>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Canonical JSON Model Spec</h3>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => downloadTextFile(`${spec.name.replace(/\s+/g, '_')}.json`, JSON.stringify(spec, null, 2), 'application/json')}
-                  className="px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md"
+                  className="px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-md"
                 >
                   Download JSON
                 </button>
@@ -1392,35 +1394,35 @@ export function ModelBuilder({
                   <button
                     type="button"
                     onClick={applyJsonDraft}
-                    className="px-2.5 py-1.5 sm:py-1 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-md"
+                    className="px-2.5 py-1.5 sm:py-1 text-xs font-semibold text-white bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 dark:hover:bg-teal-500 rounded-md"
                   >
                     Apply JSON
                   </button>
                 )}
               </div>
             </div>
-            {jsonError && <div className="text-xs text-red-600">{jsonError}</div>}
+            {jsonError && <div className="text-xs text-red-600 dark:text-red-400">{jsonError}</div>}
             <textarea
               rows={14}
               disabled={readOnly}
               value={jsonText}
               onChange={(e) => setJsonText(e.target.value)}
-              className="w-full p-3 font-mono text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
+              className="w-full p-3 font-mono text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-teal-600"
             />
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900">Compiled CPLEX LP Format</h3>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Compiled CPLEX LP Format</h3>
               <button
                 type="button"
                 onClick={() => downloadTextFile(`${spec.name.replace(/\s+/g, '_')}.lp`, lpText)}
-                className="px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md"
+                className="px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-md"
               >
                 Download .LP
               </button>
             </div>
-            <pre className="w-full h-64 sm:h-[412px] overflow-auto p-3 font-mono text-xs bg-slate-900 text-slate-100 rounded-lg leading-relaxed">
+            <pre className="w-full h-64 sm:h-[412px] overflow-auto p-3 font-mono text-xs bg-slate-900 dark:bg-slate-950 border border-transparent dark:border-slate-800 text-slate-100 rounded-lg leading-relaxed">
               {lpText}
             </pre>
           </div>

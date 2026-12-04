@@ -393,15 +393,15 @@ export function AdminPanelView({
 
   if (!adminUser.isAdmin) {
     return (
-      <Card className="bg-white border-red-200 rounded-2xl p-6 sm:p-10 max-w-2xl mx-auto text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-200 text-red-700 flex items-center justify-center mx-auto">
+      <Card className="bg-white dark:bg-slate-900 border-red-200 dark:border-red-900/60 rounded-2xl p-6 sm:p-10 max-w-2xl mx-auto text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-400 flex items-center justify-center mx-auto">
           <ShieldAlert className="w-6 h-6" />
         </div>
         <div className="space-y-1">
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
             {isBn ? 'অ্যাডমিন অনুমোদন নেই' : 'Admin Access Restricted'}
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             {isBn
               ? `এই প্যানেলটি শুধুমাত্র নির্ধারিত অ্যাডমিন (${ADMIN_EMAIL}) এর জন্য সংরক্ষিত।`
               : `This control panel is restricted exclusively to the verified administrator (${ADMIN_EMAIL}).`}
@@ -410,7 +410,7 @@ export function AdminPanelView({
         <Button
           type="button"
           onClick={onBackToWorkspace}
-          className="h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
+          className="h-9 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>{isBn ? 'ওয়ার্কস্পেসে ফিরুন' : 'Back to Workspace'}</span>
@@ -433,9 +433,9 @@ export function AdminPanelView({
         <button
           type="button"
           onClick={onBackToWorkspace}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0"
         >
-          <ArrowLeft className="w-3.5 h-3.5 text-teal-700" />
+          <ArrowLeft className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
           <span>{isBn ? 'ওয়ার্কস্পেসে ফিরুন' : 'Back to Workspace'}</span>
         </button>
 
@@ -444,9 +444,9 @@ export function AdminPanelView({
             type="button"
             disabled={isRefreshing}
             onClick={() => void loadAdminData()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 transition-colors disabled:opacity-60 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors disabled:opacity-60 whitespace-nowrap shrink-0"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-teal-700 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-teal-700 dark:text-teal-400 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
         </div>
@@ -485,56 +485,56 @@ export function AdminPanelView({
 
       {/* 4 Real KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <Card className="bg-white border-slate-200 rounded-2xl p-4 ring-0 shadow-2xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl p-4 ring-0 shadow-2xs space-y-1">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>{isBn ? 'মোট ইউজার' : 'Total Users'}</span>
-            <Users className="w-4 h-4 text-teal-700" />
+            <Users className="w-4 h-4 text-teal-700 dark:text-teal-400" />
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-slate-950">
+          <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 dark:text-slate-100">
             {usersLoading ? '—' : users.length}
           </p>
-          <p className="text-[11px] text-slate-400 font-mono tabular-nums">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 font-mono tabular-nums">
             {isBn
               ? `${users.filter((u) => u.verifiedBadge).length} টিক ভেরিফায়েড`
               : `${users.filter((u) => u.verifiedBadge).length} badge verified`}
           </p>
         </Card>
 
-        <Card className="bg-white border-slate-200 rounded-2xl p-4 ring-0 shadow-2xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl p-4 ring-0 shadow-2xs space-y-1">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>{isBn ? 'মোট প্রজেক্ট' : 'Workspace Projects'}</span>
-            <FolderKanban className="w-4 h-4 text-teal-700" />
+            <FolderKanban className="w-4 h-4 text-teal-700 dark:text-teal-400" />
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-slate-950">
+          <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 dark:text-slate-100">
             {overviewLoading ? '—' : (overview?.stats.totalProjects ?? 0)}
           </p>
-          <p className="text-[11px] text-slate-400 font-mono tabular-nums">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 font-mono tabular-nums">
             {overviewLoading
               ? '...'
               : `${overview?.stats.totalVersions ?? 0} ${isBn ? 'ভার্সন' : 'versions'}`}
           </p>
         </Card>
 
-        <Card className="bg-white border-slate-200 rounded-2xl p-4 ring-0 shadow-2xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl p-4 ring-0 shadow-2xs space-y-1">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>{isBn ? 'সমাধান রান' : 'Solve Runs'}</span>
-            <Activity className="w-4 h-4 text-teal-700" />
+            <Activity className="w-4 h-4 text-teal-700 dark:text-teal-400" />
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-slate-950">
+          <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 dark:text-slate-100">
             {overviewLoading ? '—' : (overview?.stats.totalRuns ?? 0)}
           </p>
-          <p className="text-[11px] text-slate-400">HiGHS WASM Engine</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500">HiGHS WASM Engine</p>
         </Card>
 
-        <Card className="bg-white border-slate-200 rounded-2xl p-4 ring-0 shadow-2xs space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500">
+        <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl p-4 ring-0 shadow-2xs space-y-1">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>{isBn ? 'অডিট ইভেন্ট' : 'Audit Events'}</span>
-            <Clock className="w-4 h-4 text-teal-700" />
+            <Clock className="w-4 h-4 text-teal-700 dark:text-teal-400" />
           </div>
-          <p className="text-2xl font-bold font-mono tabular-nums text-slate-950">
+          <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 dark:text-slate-100">
             {overviewLoading ? '—' : (overview?.stats.totalAuditEvents ?? 0)}
           </p>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500">
             {isBn ? 'সবশেষ কার্যকলাপ লগ' : 'Platform activity trace'}
           </p>
         </Card>
@@ -542,7 +542,7 @@ export function AdminPanelView({
 
       {/* Sub-Tabs & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-full sm:w-fit overflow-x-auto no-scrollbar text-xs">
+        <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full sm:w-fit overflow-x-auto no-scrollbar text-xs">
           {(
             [
               {
@@ -575,8 +575,8 @@ export function AdminPanelView({
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   active
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-950 hover:bg-slate-50'
+                    ? 'bg-slate-900 dark:bg-teal-600 text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -587,7 +587,7 @@ export function AdminPanelView({
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
@@ -595,14 +595,14 @@ export function AdminPanelView({
             placeholder={
               isBn ? 'নাম, ইমেইল বা প্রজেক্ট খুঁজুন...' : 'Search users, projects, or logs...'
             }
-            className="w-full h-9 pl-8 pr-8 text-xs bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
+            className="w-full h-9 pl-8 pr-8 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -614,7 +614,7 @@ export function AdminPanelView({
       {activeTab === 'users' && (
         <div className="space-y-4">
           {usersError && (
-            <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-xs text-red-800 flex items-center justify-between gap-2">
+            <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3 text-xs text-red-800 dark:text-red-300 flex items-center justify-between gap-2">
               <span>{usersError}</span>
               <button
                 type="button"
@@ -627,8 +627,8 @@ export function AdminPanelView({
           )}
 
           {selectedUser && (
-            <Card className="bg-white border-teal-200 rounded-2xl p-5 space-y-4 ring-0 shadow-xs">
-              <div className="flex items-start justify-between gap-3">
+            <Card className="bg-white dark:bg-slate-900 border-teal-200 dark:border-teal-800/70 rounded-2xl p-4 sm:p-5 space-y-4 ring-0 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-slate-900 to-teal-800 text-white font-bold text-sm flex items-center justify-center shrink-0">
                     {selectedUser.avatarDataUrl ? (
@@ -644,29 +644,29 @@ export function AdminPanelView({
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <h3 className="text-sm font-bold text-slate-900 truncate">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                         {selectedUser.name}
                       </h3>
                       {selectedUser.verifiedBadge && <VerifiedBadgeTik size="md" isBn={isBn} />}
                       {selectedUser.email.toLowerCase() === ADMIN_EMAIL && (
-                        <span className="text-[11px] font-semibold text-teal-700">
+                        <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400">
                           · Admin
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-mono text-slate-500 truncate">
+                    <p className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
                       {selectedUser.email}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center justify-end gap-2 shrink-0">
                   <button
                     type="button"
                     disabled={togglingBadgeUserId === selectedUser.uid}
                     onClick={() => void handleToggleVerifiedBadge(selectedUser)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap disabled:opacity-60 ${
                       selectedUser.verifiedBadge
-                        ? 'bg-sky-50 border-sky-200 text-sky-800 hover:bg-red-50 hover:border-red-200 hover:text-red-700'
+                        ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-300 hover:bg-red-50 dark:hover:bg-red-950/50 hover:border-red-200 dark:hover:border-red-800 hover:text-red-700 dark:hover:text-red-400'
                         : 'bg-sky-600 border-sky-600 text-white hover:bg-sky-700'
                     }`}
                   >
@@ -686,7 +686,7 @@ export function AdminPanelView({
                   <button
                     type="button"
                     onClick={() => setSelectedUser(null)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                    className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                     aria-label="Close details"
                   >
                     <X className="w-4 h-4" />
@@ -695,7 +695,7 @@ export function AdminPanelView({
               </div>
 
               {selectedUser.coverDataUrl && (
-                <div className="h-24 rounded-xl overflow-hidden border border-slate-200">
+                <div className="h-24 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
                   <img
                     src={selectedUser.coverDataUrl}
                     alt=""
@@ -704,129 +704,129 @@ export function AdminPanelView({
                 </div>
               )}
 
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs bg-slate-50 rounded-xl p-3.5 border border-slate-100">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs bg-slate-50 dark:bg-slate-950/60 rounded-xl p-3.5 border border-slate-100 dark:border-slate-800">
                 <div>
-                  <span className="text-slate-400 block text-[11px]">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">
                     {isBn ? 'কোম্পানি' : 'Company'}
                   </span>
-                  <span className="font-medium text-slate-800">
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
                     {selectedUser.organization || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Role</span>
-                  <span className="font-medium text-slate-800">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Role</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
                     {selectedUser.roleTitle || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Position</span>
-                  <span className="font-medium text-slate-800">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Position</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
                     {selectedUser.position || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Classification</span>
-                  <span className="font-medium text-slate-800">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Classification</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
                     {selectedUser.classification || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Contract</span>
-                  <span className="font-medium text-slate-800">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Contract</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
                     {selectedUser.contractType || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">
                     {isBn ? 'বয়স (Age)' : 'Age'}
                   </span>
-                  <span className="font-mono font-medium text-slate-800">
+                  <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
                     {typeof selectedUser.age === 'number' ? selectedUser.age : '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">
                     <Phone className="w-3 h-3 inline mr-1" />
                     {isBn ? 'যোগাযোগ' : 'Contact'}
                   </span>
-                  <span className="font-medium text-slate-800">
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
                     {selectedUser.contact || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">
                     <MapPin className="w-3 h-3 inline mr-1" />
                     {isBn ? 'অবস্থান' : 'Location'}
                   </span>
-                  <span className="font-medium text-slate-800">
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
                     {selectedUser.location || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">
                     {isBn ? 'যুক্ত হয়েছেন' : 'Created'}
                   </span>
-                  <span className="font-mono text-slate-700">
+                  <span className="font-mono text-slate-700 dark:text-slate-300">
                     {fmtDate(selectedUser.createdAt)}
                   </span>
                 </div>
               </div>
 
               {selectedUser.headline && (
-                <p className="text-xs text-slate-700">
-                  <strong className="text-slate-900">Headline:</strong> {selectedUser.headline}
+                <p className="text-xs text-slate-700 dark:text-slate-300">
+                  <strong className="text-slate-900 dark:text-slate-100">Headline:</strong> {selectedUser.headline}
                 </p>
               )}
               {selectedUser.bio && (
-                <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed whitespace-pre-line">
                   {selectedUser.bio}
                 </p>
               )}
               <div className="grid sm:grid-cols-2 gap-3 text-xs pt-1">
                 <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 block mb-1">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500 block mb-1">
                     Skills ({selectedUser.skills.length})
                   </span>
-                  <p className="text-slate-800">
+                  <p className="text-slate-800 dark:text-slate-200">
                     {selectedUser.skills.length > 0 ? selectedUser.skills.join(' · ') : '—'}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 block mb-1">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500 block mb-1">
                     Certifications ({selectedUser.certifications.length})
                   </span>
                   {selectedUser.certifications.length > 0 ? (
                     <ul className="space-y-1">
                       {selectedUser.certifications.map((c) => (
-                        <li key={c} className="flex items-center gap-1.5 text-slate-800">
-                          <Award className="w-3 h-3 text-teal-700 shrink-0" />
+                        <li key={c} className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
+                          <Award className="w-3 h-3 text-teal-700 dark:text-teal-400 shrink-0" />
                           <span>{c}</span>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <span className="text-slate-500">—</span>
+                    <span className="text-slate-500 dark:text-slate-400">—</span>
                   )}
                 </div>
               </div>
             </Card>
           )}
 
-          <Card className="bg-white border-slate-200 rounded-2xl overflow-hidden ring-0 shadow-2xs">
+          <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden ring-0 shadow-2xs">
             {usersLoading ? (
-              <div className="p-8 text-center text-xs text-slate-500">
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                 {isBn ? 'ইউজার তথ্য লোড হচ্ছে...' : 'Loading Firestore user directory...'}
               </div>
             ) : filteredUsers.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                 {isBn ? 'কোনো ইউজার পাওয়া যায়নি।' : 'No matching users found.'}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
+                    <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       <th className="py-3 px-4 font-semibold">{isBn ? 'ইউজার' : 'User'}</th>
                       <th className="py-3 px-4 font-semibold">
                         {isBn ? 'কোম্পানি / পদ' : 'Company & Role'}
@@ -840,13 +840,13 @@ export function AdminPanelView({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {filteredUsers.map((u) => {
                       const isSelfAdmin =
                         u.uid === adminUser.id || u.email.toLowerCase() === ADMIN_EMAIL;
                       const isConfirming = confirmDeleteUserId === u.uid;
                       return (
-                        <tr key={u.uid} className="hover:bg-slate-50/70 transition-colors">
+                        <tr key={u.uid} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2.5 min-w-0">
                               <span className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-slate-900 to-teal-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
@@ -863,28 +863,28 @@ export function AdminPanelView({
                               </span>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="font-semibold text-slate-900 truncate max-w-[170px]">
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[170px]">
                                     {u.name}
                                   </span>
                                   {u.verifiedBadge && <VerifiedBadgeTik size="sm" isBn={isBn} />}
                                   {isSelfAdmin && (
-                                    <span className="text-[10px] font-semibold text-teal-700">
+                                    <span className="text-[10px] font-semibold text-teal-700 dark:text-teal-400">
                                       Admin
                                     </span>
                                   )}
                                 </div>
-                                <p className="font-mono text-[11px] text-slate-500 truncate max-w-[220px]">
+                                <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[220px]">
                                   {u.email}
                                 </p>
                               </div>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-slate-700">
+                          <td className="py-3 px-4 text-slate-700 dark:text-slate-300">
                             <div className="space-y-0.5 max-w-[240px]">
                               <p className="font-medium truncate">
                                 {[u.roleTitle, u.position].filter(Boolean).join(' · ') || '—'}
                               </p>
-                              <p className="text-[11px] text-slate-500 truncate">
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                 {[u.organization, u.classification].filter(Boolean).join(' · ') ||
                                   (isBn ? 'তথ্য নেই' : 'No company set')}
                               </p>
@@ -892,18 +892,18 @@ export function AdminPanelView({
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap">
                             {u.onboardingCompleted ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 <span>{isBn ? 'সম্পূর্ণ' : 'Complete'}</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
+                              <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-medium">
                                 <UserCheck className="w-3.5 h-3.5" />
                                 <span>{isBn ? 'অসম্পূর্ণ' : 'Pending'}</span>
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap tabular-nums">
+                          <td className="py-3 px-4 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
                             {fmtDate(u.createdAt)}
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -923,12 +923,12 @@ export function AdminPanelView({
                                 }
                                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-semibold transition-colors disabled:opacity-60 ${
                                   u.verifiedBadge
-                                    ? 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-red-50 hover:border-red-200 hover:text-red-700'
-                                    : 'border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50 text-slate-700 hover:text-sky-800'
+                                    ? 'border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300 hover:bg-red-50 dark:hover:bg-red-950/50 hover:border-red-200 dark:hover:border-red-800 hover:text-red-700 dark:hover:text-red-400'
+                                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-sky-300 dark:hover:border-sky-700 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-slate-700 dark:text-slate-200 hover:text-sky-800 dark:hover:text-sky-300'
                                 }`}
                               >
                                 <BadgeCheck
-                                  className={`w-3.5 h-3.5 ${u.verifiedBadge ? 'text-sky-600' : 'text-slate-400'}`}
+                                  className={`w-3.5 h-3.5 ${u.verifiedBadge ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'}`}
                                 />
                                 <span>
                                   {togglingBadgeUserId === u.uid
@@ -946,9 +946,9 @@ export function AdminPanelView({
                               <button
                                 type="button"
                                 onClick={() => setSelectedUser(u)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition-colors"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold transition-colors"
                               >
-                                <Eye className="w-3 h-3 text-teal-700" />
+                                <Eye className="w-3 h-3 text-teal-700 dark:text-teal-400" />
                                 <span>{isBn ? 'বিস্তারিত' : 'Inspect'}</span>
                               </button>
 
@@ -970,7 +970,7 @@ export function AdminPanelView({
                                     <button
                                       type="button"
                                       onClick={() => setConfirmDeleteUserId(null)}
-                                      className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium"
+                                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium"
                                     >
                                       {isBn ? 'না' : 'Cancel'}
                                     </button>
@@ -980,7 +980,7 @@ export function AdminPanelView({
                                     type="button"
                                     onClick={() => setConfirmDeleteUserId(u.uid)}
                                     title={isBn ? 'ইউজার প্রোফাইল সরান' : 'Remove user profile'}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 transition-colors"
+                                    className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -1002,7 +1002,7 @@ export function AdminPanelView({
       {activeTab === 'projects' && (
         <div className="space-y-4">
           {overviewError && (
-            <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-xs text-red-800 flex items-center justify-between gap-2">
+            <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-4 py-3 text-xs text-red-800 dark:text-red-300 flex items-center justify-between gap-2">
               <span>{overviewError}</span>
               <button
                 type="button"
@@ -1014,20 +1014,20 @@ export function AdminPanelView({
             </div>
           )}
 
-          <Card className="bg-white border-slate-200 rounded-2xl overflow-hidden ring-0 shadow-2xs">
+          <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden ring-0 shadow-2xs">
             {overviewLoading ? (
-              <div className="p-8 text-center text-xs text-slate-500">
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                 {isBn ? 'প্রজেক্ট তালিকা লোড হচ্ছে...' : 'Loading all workspace projects...'}
               </div>
             ) : filteredProjects.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                 {isBn ? 'কোনো প্রজেক্ট পাওয়া যায়নি।' : 'No matching projects found.'}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
+                    <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       <th className="py-3 px-4 font-semibold">{isBn ? 'প্রজেক্ট' : 'Project'}</th>
                       <th className="py-3 px-4 font-semibold">
                         {isBn ? 'ডোমেইন / ধরন' : 'Domain & Class'}
@@ -1042,24 +1042,24 @@ export function AdminPanelView({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {filteredProjects.map((p) => {
                       const owner = p.ownerUserId ? userLookupById.get(p.ownerUserId) : null;
                       const isConfirming = confirmDeleteProjectId === p.id;
                       return (
-                        <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
+                        <tr key={p.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
                           <td className="py-3 px-4">
                             <div className="max-w-[260px]">
-                              <p className="font-semibold text-slate-900 truncate">{p.name}</p>
-                              <p className="text-[11px] text-slate-500 truncate">
+                              <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">{p.name}</p>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                 {p.description || p.id}
                               </p>
                             </div>
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap">
-                            <span className="font-medium text-slate-800">{p.domain}</span>
+                            <span className="font-medium text-slate-800 dark:text-slate-200">{p.domain}</span>
                             {p.problemClass && (
-                              <span className="ml-1.5 font-mono text-[11px] text-teal-700">
+                              <span className="ml-1.5 font-mono text-[11px] text-teal-700 dark:text-teal-400">
                                 · {p.problemClass}
                               </span>
                             )}
@@ -1067,26 +1067,26 @@ export function AdminPanelView({
                           <td className="py-3 px-4">
                             {owner ? (
                               <div className="max-w-[200px]">
-                                <p className="font-medium text-slate-800 truncate">{owner.name}</p>
-                                <p className="font-mono text-[11px] text-slate-500 truncate">
+                                <p className="font-medium text-slate-800 dark:text-slate-200 truncate">{owner.name}</p>
+                                <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                   {owner.email}
                                 </p>
                               </div>
                             ) : p.ownerUserId ? (
-                              <span className="font-mono text-[11px] text-slate-600">
+                              <span className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
                                 {p.ownerUserId.slice(0, 12)}…
                               </span>
                             ) : (
-                              <span className="text-slate-400">
+                              <span className="text-slate-400 dark:text-slate-500">
                                 {isBn ? 'পাবলিক / গেস্ট' : 'Public / Guest'}
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap text-slate-700">
+                          <td className="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-300">
                             v{p.latestVersionNumber} · {p.totalRuns}{' '}
                             {isBn ? 'রান' : 'runs'}
                           </td>
-                          <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap tabular-nums">
+                          <td className="py-3 px-4 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
                             {fmtDate(p.updatedAt)}
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -1095,7 +1095,7 @@ export function AdminPanelView({
                                 type="button"
                                 disabled={openingProjectId === p.id}
                                 onClick={() => void handleOpenAdminProject(p.id)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-teal-200 bg-teal-50/60 hover:bg-teal-100 text-teal-800 font-semibold transition-colors disabled:opacity-60"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-teal-200 dark:border-teal-800 bg-teal-50/60 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-800 dark:text-teal-300 font-semibold transition-colors disabled:opacity-60"
                               >
                                 <Briefcase className="w-3 h-3" />
                                 <span>
@@ -1124,7 +1124,7 @@ export function AdminPanelView({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteProjectId(null)}
-                                    className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium"
+                                    className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium"
                                   >
                                     {isBn ? 'না' : 'Cancel'}
                                   </button>
@@ -1134,7 +1134,7 @@ export function AdminPanelView({
                                   type="button"
                                   onClick={() => setConfirmDeleteProjectId(p.id)}
                                   title={isBn ? 'প্রজেক্ট ডিলিট করুন' : 'Delete project'}
-                                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 transition-colors"
+                                  className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -1154,20 +1154,20 @@ export function AdminPanelView({
 
       {/* AUDIT LOG TAB */}
       {activeTab === 'audit' && (
-        <Card className="bg-white border-slate-200 rounded-2xl overflow-hidden ring-0 shadow-2xs">
+        <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden ring-0 shadow-2xs">
           {overviewLoading ? (
-            <div className="p-8 text-center text-xs text-slate-500">
+            <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
               {isBn ? 'অডিট লগ লোড হচ্ছে...' : 'Loading platform audit log...'}
             </div>
           ) : filteredAudit.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500">
+            <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
               {isBn ? 'কোনো অডিট ইভেন্ট পাওয়া যায়নি।' : 'No matching audit events found.'}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <th className="py-3 px-4 font-semibold">{isBn ? 'সময়' : 'Timestamp'}</th>
                     <th className="py-3 px-4 font-semibold">{isBn ? 'অ্যাক্টর' : 'Actor'}</th>
                     <th className="py-3 px-4 font-semibold">{isBn ? 'অ্যাকশন' : 'Action'}</th>
@@ -1175,34 +1175,34 @@ export function AdminPanelView({
                     <th className="py-3 px-4 font-semibold">{isBn ? 'বিস্তারিত' : 'Details'}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {filteredAudit.map((entry) => (
-                    <tr key={entry.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap tabular-nums">
+                    <tr key={entry.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
+                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
                         {fmtDate(entry.timestamp)}
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-700 max-w-[190px] truncate">
+                      <td className="py-3 px-4 font-mono text-[11px] text-slate-700 dark:text-slate-300 max-w-[190px] truncate">
                         {entry.actor}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="font-mono text-[11px] font-semibold text-teal-800">
+                        <span className="font-mono text-[11px] font-semibold text-teal-800 dark:text-teal-400">
                           {entry.action}
                         </span>
                         {entry.status && (
-                          <span className="ml-1.5 text-[11px] text-slate-500">
+                          <span className="ml-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                             · {entry.status}
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 font-medium text-slate-900 max-w-[180px] truncate">
+                      <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100 max-w-[180px] truncate">
                         {entry.projectName}
                       </td>
-                      <td className="py-3 px-4 text-slate-600 max-w-[320px]">
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400 max-w-[320px]">
                         <p className="truncate" title={entry.details}>
                           {entry.details}
                         </p>
                         {typeof entry.objective === 'number' && (
-                          <p className="font-mono text-[11px] text-slate-500 tabular-nums">
+                          <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                             Obj: {entry.objective.toLocaleString()}
                           </p>
                         )}

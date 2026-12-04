@@ -464,10 +464,11 @@ async function startServer() {
     try {
       const auth = await resolveRequestAuth(req);
       const startedAt = Date.now();
-      const { instruction, uiLanguage, uiCurrency, activeProjectId, params } = req.body as {
+      const { instruction, uiLanguage, uiCurrency, uiTheme, activeProjectId, params } = req.body as {
         instruction: string;
         uiLanguage?: 'en' | 'bn';
         uiCurrency?: 'BDT' | 'USD';
+        uiTheme?: 'light' | 'dark';
         activeProjectId?: string | null;
         params?: Partial<SolverParams>;
       };
@@ -486,6 +487,7 @@ async function startServer() {
       const plan = await planAiAutomation(instruction.trim(), {
         uiLanguage: uiLanguage === 'bn' ? 'bn' : 'en',
         uiCurrency: uiCurrency === 'USD' ? 'USD' : 'BDT',
+        uiTheme: uiTheme === 'dark' ? 'dark' : 'light',
         projects: projects.map((p) => ({ id: p.id, name: p.name, domain: p.domain })),
         activeProject: activeDetail && latestVer
           ? {
@@ -518,6 +520,7 @@ async function startServer() {
         reasoningDurationMs: Date.now() - startedAt,
         steps,
         targetLanguage: plan.targetLanguage,
+        targetTheme: plan.targetTheme,
         targetTab: plan.targetTab,
         targetSubTab: plan.targetSubTab,
         openUiAction: plan.openUiAction,

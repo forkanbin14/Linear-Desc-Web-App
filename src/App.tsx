@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Compass, GitCompare, Languages, Layers, Play, Plus, Share2, ShieldCheck, Sliders, Sparkles, Truck, X } from 'lucide-react';
+import { Activity, BookOpen, Calculator, Compass, GitCompare, Languages, Layers, Play, Plus, Share2, ShieldCheck, Sliders, Sparkles, Truck, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { ProfileOnboardingModal } from './components/ProfileOnboardingModal.tsx'
 import { ProfileView } from './components/ProfileView.tsx';
 import { RadialWheelNav } from './components/RadialWheelNav.tsx';
 import { ScenarioCompare } from './components/ScenarioCompare.tsx';
+import { ScientificCalculatorModal } from './components/ScientificCalculatorModal.tsx';
 import { SensitivityAndIis } from './components/SensitivityAndIis.tsx';
 import { ShareModal } from './components/ShareModal.tsx';
 import { InitialWorkspaceSkeleton, ProjectDetailSkeleton } from './components/SkeletonLoaders.tsx';
@@ -24,6 +25,7 @@ import { TemplatesModal } from './components/TemplatesModal.tsx';
 import { TransportationStudio } from './components/TransportationStudio.tsx';
 import { UserAvatarMenu } from './components/UserAvatarMenu.tsx';
 import { useAuth } from './context/AuthContext.tsx';
+import { useTheme } from './context/ThemeContext.tsx';
 import { useLanguage } from './i18n/LanguageContext.tsx';
 import type { ModelTemplate } from './shared/templates.ts';
 import type {
@@ -56,6 +58,7 @@ const DEFAULT_PARAMS: SolverParams = {
 };
 
 export default function App() {
+  const { theme, setTheme, toggleTheme } = useTheme();
   const { lang, setLang, toggleLang, currency, toggleCurrency, t } = useLanguage();
   const { user, authBusy, signInWithGoogle, logout, authFetch } = useAuth();
   const [booting, setBooting] = useState(true);
@@ -81,6 +84,7 @@ export default function App() {
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [templatesModalOpen, setTemplatesModalOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [calculatorModalOpen, setCalculatorModalOpen] = useState(false);
   const [profileViewOpen, setProfileViewOpen] = useState(false);
   const [profileEditMode, setProfileEditMode] = useState(false);
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
@@ -140,22 +144,33 @@ export default function App() {
       });
     };
 
+    let orientationTimer: number | null = null;
     const handleViewport = () => {
-      setFloatingWheelCompact(window.innerWidth < 640);
+      setFloatingWheelCompact(window.innerWidth < 640 || window.innerHeight < 520);
+    };
+    const handleOrientation = () => {
+      handleViewport();
+      if (orientationTimer) window.clearTimeout(orientationTimer);
+      orientationTimer = window.setTimeout(handleViewport, 140);
     };
 
     handleScroll();
     handleViewport();
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleViewport, { passive: true });
+    window.addEventListener('orientationchange', handleOrientation);
     const mainEl = mainRef.current;
     mainEl?.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
       if (floatingNavLeaveTimerRef.current) {
         window.clearTimeout(floatingNavLeaveTimerRef.current);
       }
+      if (orientationTimer) {
+        window.clearTimeout(orientationTimer);
+      }
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleViewport);
+      window.removeEventListener('orientationchange', handleOrientation);
       mainEl?.removeEventListener('scroll', handleScroll);
     };
   }, []);
@@ -343,17 +358,6 @@ export default function App() {
     setAdminPanelOpen(false);
     setProfileViewOpen(false);
     await logout();
-  };
-
-  const handleSelectVersion = (verId: string) => {
-    if (!projectDetail) return;
-    const ver = projectDetail.versions.find((v) => v.id === verId);
-    if (!ver) return;
-    setSelectedVersionId(ver.id);
-    setDraftSpec(JSON.parse(JSON.stringify(ver.spec)));
-    setIsDirty(false);
-    const matchingRun = projectDetail.runs.find((r) => r.modelVersionId === ver.id);
-    if (matchingRun) setSelectedRunId(matchingRun.id);
   };
 
   const handleChangeDraftSpec = (next: ModelSpec) => {
@@ -577,6 +581,7 @@ export default function App() {
           instruction,
           uiLanguage: lang,
           uiCurrency: currency,
+          uiTheme: theme,
           activeProjectId: projectDetail?.id ?? null,
           params: solverParams,
         }),
@@ -588,6 +593,11 @@ export default function App() {
 
       if (auto.targetLanguage) {
         setLang(auto.targetLanguage);
+      }
+      if (auto.targetTheme === 'light' || auto.targetTheme === 'dark') {
+        setTheme(auto.targetTheme);
+      } else if (auto.targetTheme === 'toggle') {
+        toggleTheme();
       }
 
       if (auto.deletedProjectId) {
@@ -763,12 +773,12 @@ export default function App() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
     >
-      <Card className="bg-white border-slate-200 rounded-2xl p-5 sm:p-10 text-center space-y-4 ring-0 shadow-xs">
+      <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-10 text-center space-y-4 ring-0 shadow-xs">
         <div className="space-y-1.5">
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             {lang === 'bn' ? titleBn : titleEn}
           </h2>
-          <p className="text-xs text-slate-500 max-w-lg mx-auto">
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto">
             {lang === 'bn'
               ? 'সমাধান ও গ্রাফ দেখার জন্য প্রথমে একটি নতুন প্রজেক্ট তৈরি করুন, Syston দিয়ে মডেল ড্রাফট করুন অথবা উদাহরণ টেমপ্লেট লোড করুন।'
               : 'Create your first optimization model, draft one with Syston, or load a ready-made example to solve and inspect results.'}
@@ -787,18 +797,18 @@ export default function App() {
             type="button"
             variant="outline"
             onClick={() => setAiModalOpen(true)}
-            className="h-10 sm:h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800"
+            className="h-10 sm:h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-800"
           >
-            <Sparkles className="w-3.5 h-3.5 text-teal-700" />
+            <Sparkles className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
             {t.actions.aiDraft}
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={() => setTemplatesModalOpen(true)}
-            className="h-10 sm:h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800"
+            className="h-10 sm:h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-800"
           >
-            <BookOpen className="w-3.5 h-3.5 text-slate-600" />
+            <BookOpen className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
             {t.actions.examples}
           </Button>
         </div>
@@ -807,13 +817,13 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-slate-50 text-slate-900 overflow-x-clip">
+    <div className="min-h-[100dvh] flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-clip transition-colors duration-200">
       <AnimatePresence>
         {isInitialLoading && <IconicPreloader lang={lang} />}
       </AnimatePresence>
 
       {/* Default Top Header Bar (Returns here automatically when scrolled back to top) */}
-      <header className="h-14 bg-white border-b border-slate-200 px-3 sm:px-4 lg:px-6 relative z-30 shrink-0">
+      <header className="h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 lg:px-6 relative z-30 shrink-0 transition-colors duration-200">
         <motion.div
           animate={{
             opacity: isScrolled ? 0 : 1,
@@ -821,9 +831,9 @@ export default function App() {
             pointerEvents: isScrolled ? 'none' : 'auto',
           }}
           transition={{ duration: 0.1, ease: [0.16, 1, 0.3, 1] }}
-          className="h-full flex items-center justify-between gap-2 sm:gap-4"
+          className="h-full flex items-center justify-between gap-1.5 sm:gap-3 lg:gap-4"
         >
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
             {/* Top-Left Animated Nav Trigger (All screen sizes) */}
             <motion.button
               type="button"
@@ -833,27 +843,27 @@ export default function App() {
               onClick={() => setLeftNavOpen((v) => !v)}
               aria-expanded={leftNavOpen}
               aria-label={lang === 'bn' ? 'প্রজেক্ট ও নেভিগেশন মেনু খুলুন' : 'Toggle navigation drawer'}
-              className={`group flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 min-h-[42px] sm:min-h-0 rounded-xl border transition-colors duration-100 shrink-0 active:scale-95 ${
+              className={`group flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 min-h-[40px] sm:min-h-0 rounded-xl border transition-colors duration-100 shrink-0 active:scale-95 ${
                 leftNavOpen
-                  ? 'bg-slate-900 border-slate-900 text-white shadow-sm'
-                  : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700 hover:text-slate-900'
+                  ? 'bg-slate-900 dark:bg-teal-600 border-slate-900 dark:border-teal-500 text-white shadow-sm'
+                  : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <span className="w-4 h-4 flex flex-col items-center justify-center gap-[3.5px] relative">
                 <motion.span
                   animate={leftNavOpen ? { rotate: 45, y: 5.5 } : { rotate: 0, y: 0 }}
                   transition={{ type: 'spring', stiffness: 720, damping: 36, mass: 0.45 }}
-                  className={`w-3.5 h-[1.75px] rounded-full block ${leftNavOpen ? 'bg-white' : 'bg-slate-700'}`}
+                  className={`w-3.5 h-[1.75px] rounded-full block ${leftNavOpen ? 'bg-white' : 'bg-slate-700 dark:bg-slate-200'}`}
                 />
                 <motion.span
                   animate={leftNavOpen ? { opacity: 0, scaleX: 0 } : { opacity: 1, scaleX: 1 }}
                   transition={{ duration: 0.08 }}
-                  className={`w-3.5 h-[1.75px] rounded-full block ${leftNavOpen ? 'bg-white' : 'bg-teal-700'}`}
+                  className={`w-3.5 h-[1.75px] rounded-full block ${leftNavOpen ? 'bg-white' : 'bg-teal-700 dark:bg-teal-400'}`}
                 />
                 <motion.span
                   animate={leftNavOpen ? { rotate: -45, y: -5.5 } : { rotate: 0, y: 0 }}
                   transition={{ type: 'spring', stiffness: 720, damping: 36, mass: 0.45 }}
-                  className={`w-3.5 h-[1.75px] rounded-full block ${leftNavOpen ? 'bg-white' : 'bg-slate-700'}`}
+                  className={`w-3.5 h-[1.75px] rounded-full block ${leftNavOpen ? 'bg-white' : 'bg-slate-700 dark:bg-slate-200'}`}
                 />
               </span>
               <span className="hidden sm:inline text-xs font-semibold">
@@ -862,7 +872,7 @@ export default function App() {
               {projects.length > 0 && (
                 <span
                   className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
-                    leftNavOpen ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-700'
+                    leftNavOpen ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   {projects.length}
@@ -872,10 +882,10 @@ export default function App() {
 
             <a
               href="/"
-              className="inline-flex items-center gap-1.5 sm:gap-2 font-display text-[13.5px] min-[390px]:text-sm sm:text-base font-bold tracking-tight text-slate-900 min-w-0"
+              className="inline-flex items-center gap-1.5 sm:gap-2 font-display text-[13.5px] min-[390px]:text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white min-w-0"
             >
               <OrbitalThreeDots
-                surface="light"
+                surface={theme}
                 stageSizeClass="w-7 h-7 shrink-0"
                 dotSizeClass="w-1.5 h-1.5"
                 restRadius={4.5}
@@ -886,7 +896,7 @@ export default function App() {
             </a>
           </div>
 
-          <nav className="hidden md:flex items-center gap-5 lg:gap-6 shrink-0">
+          <nav className="hidden xl:flex items-center gap-4 2xl:gap-6 shrink-0">
             {isInitialLoading
               ? [0, 1, 2, 3, 4].map((idx) => (
                   <div key={idx} className="h-4 w-20 rounded-md skeleton-shimmer" />
@@ -901,7 +911,7 @@ export default function App() {
                       type="button"
                       onClick={() => handleSelectNavTab(item.id)}
                       className={`relative py-4 text-xs transition-colors duration-100 whitespace-nowrap shrink-0 ${
-                        active ? 'text-slate-950 font-bold' : 'text-slate-500 hover:text-slate-900 font-medium'
+                        active ? 'text-slate-950 dark:text-teal-400 font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
                       }`}
                     >
                       {item.label}
@@ -910,7 +920,7 @@ export default function App() {
                 })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {isInitialLoading ? (
               <>
                 <div className="hidden sm:block h-8 w-16 rounded-lg skeleton-shimmer" />
@@ -926,9 +936,9 @@ export default function App() {
                   type="button"
                   onClick={toggleCurrency}
                   title={t.sidebar.capitalCurrency}
-                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg transition-colors whitespace-nowrap"
+                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap"
                 >
-                  <span className="font-mono text-teal-700">{currency === 'BDT' ? '৳' : '$'}</span>
+                  <span className="font-mono text-teal-700 dark:text-teal-400">{currency === 'BDT' ? '৳' : '$'}</span>
                   <span>{currency}</span>
                 </motion.button>
 
@@ -937,9 +947,28 @@ export default function App() {
                   whileTap={{ scale: 0.96 }}
                   type="button"
                   onClick={toggleLang}
-                  className="hidden sm:inline-flex px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg transition-colors whitespace-nowrap"
+                  className="hidden sm:inline-flex px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap"
                 >
                   {lang === 'en' ? 'বাংলা' : 'EN'}
+                </motion.button>
+
+                {/* Public Scientific & Manual Calculator Quick Trigger */}
+                <motion.button
+                  whileTap={{ scale: 0.96 }}
+                  type="button"
+                  onClick={() => setCalculatorModalOpen((v) => !v)}
+                  title={lang === 'bn' ? 'সায়েন্টিফিক ও ম্যানুয়াল ক্যালকুলেটর' : 'Scientific & Standard Calculator'}
+                  aria-label={lang === 'bn' ? 'ক্যালকুলেটর খুলুন' : 'Open Calculator'}
+                  className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold border rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                    calculatorModalOpen
+                      ? 'bg-slate-900 dark:bg-teal-600 border-slate-900 dark:border-teal-500 text-white'
+                      : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  <Calculator className={`w-3.5 h-3.5 ${calculatorModalOpen ? 'text-teal-400 dark:text-white' : 'text-teal-700 dark:text-teal-400'}`} />
+                  <span className="hidden 2xl:inline">
+                    {lang === 'bn' ? 'ক্যালকুলেটর' : 'Calculator'}
+                  </span>
                 </motion.button>
 
                 {/* Admin Panel Quick Trigger (Visible exclusively to verified admin email) */}
@@ -950,12 +979,13 @@ export default function App() {
                     onClick={handleOpenAdminPanel}
                     className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                       adminPanelOpen
-                        ? 'bg-slate-900 border-slate-900 text-white'
-                        : 'bg-teal-50 hover:bg-teal-100 border-teal-200 text-teal-800'
+                        ? 'bg-slate-900 dark:bg-teal-600 border-slate-900 dark:border-teal-500 text-white'
+                        : 'bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300'
                     }`}
                   >
-                    <ShieldCheck className={`w-3.5 h-3.5 ${adminPanelOpen ? 'text-teal-400' : 'text-teal-700'}`} />
-                    <span>{lang === 'bn' ? 'অ্যাডমিন প্যানেল' : 'Admin Panel'}</span>
+                    <ShieldCheck className={`w-3.5 h-3.5 ${adminPanelOpen ? 'text-teal-400 dark:text-white' : 'text-teal-700 dark:text-teal-400'}`} />
+                    <span className="xl:hidden">{lang === 'bn' ? 'অ্যাডমিন' : 'Admin'}</span>
+                    <span className="hidden xl:inline">{lang === 'bn' ? 'অ্যাডমিন প্যানেল' : 'Admin Panel'}</span>
                   </motion.button>
                 )}
 
@@ -978,7 +1008,7 @@ export default function App() {
                     onClick={() => {
                       void handleGoogleSignIn();
                     }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-800 hover:text-slate-950 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
                   >
                     <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
                       <path
@@ -998,7 +1028,8 @@ export default function App() {
                         d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
                       />
                     </svg>
-                    <span>{lang === 'bn' ? 'Google সাইন ইন' : 'Google Sign In'}</span>
+                    <span className="sm:hidden">{lang === 'bn' ? 'সাইন ইন' : 'Sign In'}</span>
+                    <span className="hidden sm:inline">{lang === 'bn' ? 'Google সাইন ইন' : 'Google Sign In'}</span>
                   </motion.button>
                 )}
 
@@ -1007,20 +1038,26 @@ export default function App() {
                     type="button"
                     disabled={solving}
                     onClick={handleExecuteSolve}
-                    className="flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-full transition-colors active:scale-95 whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-full transition-colors active:scale-95 whitespace-nowrap shrink-0"
                   >
                     <Play className="w-3.5 h-3.5" />
-                    <span>{solving ? t.actions.solving : t.actions.solveModel}</span>
+                    <span className="sm:hidden">
+                      {solving ? t.actions.solving : lang === 'bn' ? 'সমাধান' : 'Solve'}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {solving ? t.actions.solving : t.actions.solveModel}
+                    </span>
                   </button>
                 ) : (
                   <motion.button
                     whileTap={{ scale: 0.97 }}
                     type="button"
                     onClick={handleOpenCreator}
-                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>{t.actions.newProject}</span>
+                    <span className="sm:hidden">{lang === 'bn' ? 'নতুন' : 'New'}</span>
+                    <span className="hidden sm:inline">{t.actions.newProject}</span>
                   </motion.button>
                 )}
               </>
@@ -1082,12 +1119,12 @@ export default function App() {
             {/* Quarter-Circle Rotary Wheel Fan-out anchored behind the top-right trigger */}
             <AnimatePresence>
               {floatingNavOpen && (() => {
-                const dialSize = floatingWheelCompact ? 268 : 308;
+                const dialSize = floatingWheelCompact ? 280 : 326;
                 const hubOffset = 24;
-                const outerR = floatingWheelCompact ? 192 : 226;
-                const innerR = floatingWheelCompact ? 104 : 124;
+                const outerR = floatingWheelCompact ? 202 : 240;
+                const innerR = floatingWheelCompact ? 114 : 136;
                 const outerAngles = [171, 153, 135, 117, 99];
-                const innerAngles = [166, 145, 125, 104];
+                const innerAngles = [172, 153.5, 135, 116.5, 98];
 
                 const utilityOrbs = [
                   {
@@ -1139,6 +1176,17 @@ export default function App() {
                         />
                       </span>
                     ),
+                  },
+                  {
+                    id: 'calculator_tool',
+                    label: lang === 'bn' ? 'ক্যালকুলেটর' : 'Calc',
+                    active: calculatorModalOpen,
+                    highlight: 'teal' as const,
+                    onClick: () => {
+                      setCalculatorModalOpen(true);
+                      closeFloatingWheel();
+                    },
+                    renderIcon: () => <Calculator className="w-3.5 h-3.5" />,
                   },
                   {
                     id: 'share_ws',
@@ -1288,9 +1336,11 @@ export default function App() {
                           ? 'bg-teal-600 border-teal-300 text-white hover:bg-teal-500'
                           : orb.highlight === 'ai'
                             ? 'bg-white border-teal-300 text-slate-900 hover:border-teal-400'
-                            : orb.highlight === 'emerald'
-                              ? 'bg-emerald-950/95 border-emerald-400/60 text-emerald-300 hover:border-emerald-300'
-                              : 'bg-slate-800 border-slate-500/80 text-slate-100 hover:border-teal-400';
+                            : orb.highlight === 'teal'
+                              ? 'bg-sky-950/95 border-sky-400/70 text-sky-200 hover:border-sky-300'
+                              : orb.highlight === 'emerald'
+                                ? 'bg-emerald-950/95 border-emerald-400/60 text-emerald-300 hover:border-emerald-300'
+                                : 'bg-slate-800 border-slate-500/80 text-slate-100 hover:border-teal-400';
 
                       return (
                         <div
@@ -1349,7 +1399,7 @@ export default function App() {
               className={`group relative z-30 flex items-center gap-2 rounded-full transition-colors duration-100 active:scale-95 shadow-lg touch-manipulation ${
                 floatingNavOpen
                   ? 'w-11 h-11 justify-center bg-teal-500 hover:bg-teal-400 border-2 border-white text-slate-950 shadow-teal-950/30'
-                  : 'bg-white border border-slate-200 shadow-slate-900/10 hover:border-teal-600/50 pl-3 pr-3.5 py-2 text-xs font-semibold text-slate-900'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-slate-900/10 hover:border-teal-600/50 pl-3 pr-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100'
               }`}
             >
               {floatingNavOpen ? (
@@ -1371,7 +1421,7 @@ export default function App() {
                     strokeLinecap="square"
                     strokeLinejoin="miter"
                     aria-hidden="true"
-                    className="w-4 h-4 text-teal-700"
+                    className="w-4 h-4 text-teal-700 dark:text-teal-400"
                   >
                     <path d="M14.5 5L7.5 12l7 7" />
                   </svg>
@@ -1413,6 +1463,9 @@ export default function App() {
           onOpenShare={() => {
             setShareModalOpen(true);
           }}
+          onOpenCalculator={() => {
+            setCalculatorModalOpen(true);
+          }}
           onExecuteSolve={() => {
             handleExecuteSolve();
           }}
@@ -1431,9 +1484,9 @@ export default function App() {
         {/* Primary Viewport */}
         <main ref={mainRef} className="flex-1 min-w-0">
           <div className="max-w-[1220px] mx-auto px-3 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-5 sm:pb-24 lg:p-6 lg:pb-10 space-y-3.5 sm:space-y-5">
-            {/* Mobile-First Touch Navigation Strip + Quick Utility Bar */}
-            <div className="md:hidden space-y-2">
-              <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl overflow-x-auto no-scrollbar snap-x snap-mandatory shadow-2xs">
+            {/* Mobile & Tablet Touch Navigation Strip + Quick Utility Bar */}
+            <div className="xl:hidden space-y-2">
+              <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar snap-x snap-mandatory shadow-2xs">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const active = creatingProject
@@ -1445,14 +1498,14 @@ export default function App() {
                       type="button"
                       onClick={() => handleSelectNavTab(item.id)}
                       className={`relative flex items-center gap-1.5 px-3 min-h-[42px] text-xs font-medium rounded-lg whitespace-nowrap shrink-0 snap-start transition-colors duration-100 active:scale-[0.97] ${
-                        active ? 'text-white font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                        active ? 'text-white font-semibold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
                       {active && (
                         <motion.span
                           layoutId="mobile-nav-pill"
                           transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
-                          className="absolute inset-0 bg-slate-900 rounded-lg"
+                          className="absolute inset-0 bg-slate-900 dark:bg-teal-600 rounded-lg"
                         />
                       )}
                       <span className="relative z-10 flex items-center gap-1.5">
@@ -1468,14 +1521,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={toggleCurrency}
-                  className="px-2.5 min-h-[38px] text-xs font-semibold font-mono bg-white border border-slate-200 rounded-xl text-slate-800 whitespace-nowrap hover:bg-slate-50 active:scale-95 transition-transform shrink-0"
+                  className="px-2.5 min-h-[38px] text-xs font-semibold font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition-transform shrink-0"
                 >
                   {currency === 'BDT' ? '৳ BDT' : '$ USD'}
                 </button>
                 <button
                   type="button"
                   onClick={toggleLang}
-                  className="px-2.5 min-h-[38px] text-xs font-semibold bg-white border border-slate-200 rounded-xl text-slate-800 whitespace-nowrap hover:bg-slate-50 active:scale-95 transition-transform shrink-0"
+                  className="px-2.5 min-h-[38px] text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition-transform shrink-0"
                 >
                   {lang === 'en' ? 'বাংলা' : 'EN'}
                 </button>
@@ -1483,7 +1536,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleOpenCreator}
-                    className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold bg-teal-50 border border-teal-200 rounded-xl text-teal-800 whitespace-nowrap active:scale-95 transition-transform shrink-0"
+                    className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 rounded-xl text-teal-800 dark:text-teal-300 whitespace-nowrap active:scale-95 transition-transform shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{t.actions.newProject}</span>
@@ -1492,10 +1545,18 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setTemplatesModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-medium bg-white border border-slate-200 rounded-xl text-slate-700 whitespace-nowrap active:scale-95 transition-transform shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-700 dark:text-slate-200 whitespace-nowrap active:scale-95 transition-transform shrink-0"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-slate-500" />
+                  <BookOpen className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                   <span>{t.actions.examples}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCalculatorModalOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 whitespace-nowrap active:scale-95 transition-transform shrink-0"
+                >
+                  <Calculator className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                  <span>{lang === 'bn' ? 'ক্যালকুলেটর' : 'Calc'}</span>
                 </button>
                 {user?.isAdmin && (
                   <button
@@ -1503,11 +1564,11 @@ export default function App() {
                     onClick={handleOpenAdminPanel}
                     className={`inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold border rounded-xl whitespace-nowrap active:scale-95 transition-transform shrink-0 ${
                       adminPanelOpen
-                        ? 'bg-slate-900 border-slate-900 text-white'
-                        : 'bg-teal-50 border-teal-200 text-teal-800'
+                        ? 'bg-slate-900 dark:bg-teal-600 border-slate-900 dark:border-teal-500 text-white'
+                        : 'bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300'
                     }`}
                   >
-                    <ShieldCheck className={`w-3.5 h-3.5 ${adminPanelOpen ? 'text-teal-400' : 'text-teal-700'}`} />
+                    <ShieldCheck className={`w-3.5 h-3.5 ${adminPanelOpen ? 'text-teal-400 dark:text-white' : 'text-teal-700 dark:text-teal-400'}`} />
                     <span>{lang === 'bn' ? 'অ্যাডমিন' : 'Admin'}</span>
                   </button>
                 )}
@@ -1518,7 +1579,7 @@ export default function App() {
                     onClick={() => {
                       void handleGoogleSignIn();
                     }}
-                    className="inline-flex items-center gap-1.5 px-2.5 min-h-[38px] text-xs font-semibold bg-white border border-slate-200 rounded-xl text-slate-900 whitespace-nowrap active:scale-95 transition-transform shrink-0 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 px-2.5 min-h-[38px] text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-slate-100 whitespace-nowrap active:scale-95 transition-transform shrink-0 disabled:opacity-60"
                   >
                     <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
                       <path
@@ -1545,7 +1606,7 @@ export default function App() {
             </div>
 
             {errorBanner && (
-              <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-xs text-red-800 flex items-center justify-between gap-2">
+              <div className="bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 rounded-xl px-4 py-3 text-xs text-red-800 dark:text-red-200 flex items-center justify-between gap-2">
                 <span>{errorBanner}</span>
                 <button type="button" onClick={() => setErrorBanner(null)} className="font-semibold underline shrink-0">
                   {t.actions.dismiss}
@@ -1611,37 +1672,19 @@ export default function App() {
                   <>
                     {/* Contextual Project & Immutable Version Sub-Header */}
                     {projectDetail && !isStandaloneToolActive && (
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-200">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-200 dark:border-slate-800">
                         <div className="space-y-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-slate-500">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-slate-500 dark:text-slate-400">
                             <span>{projectDetail.domain}</span>
                             <span aria-hidden="true">·</span>
                             <span className="font-mono">{activeVersion?.validation.problemClass ?? 'LP'}</span>
                             <span aria-hidden="true">·</span>
                             <span>{lang === 'bn' ? 'আপডেট:' : 'Updated'} {fmtDate(projectDetail.updatedAt)}</span>
                           </div>
-                          <h1 className="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight break-words">
+                          <h1 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white tracking-tight break-words">
                             {projectDetail.name}
                           </h1>
-                          <p className="text-xs text-slate-600 max-w-3xl">{projectDetail.description}</p>
-                        </div>
-
-                        <div className="flex items-center gap-2 text-xs w-full sm:w-auto min-w-0">
-                          <span className="text-slate-500 shrink-0">{lang === 'bn' ? 'ভার্সন:' : 'Version:'}</span>
-                          <select
-                            value={activeVersion?.id ?? ''}
-                            onChange={(e) => handleSelectVersion(e.target.value)}
-                            className="flex-1 sm:flex-initial min-w-0 max-w-full px-3 py-1.5 min-h-[38px] sm:min-h-0 font-mono bg-white border border-slate-200 rounded-lg text-slate-900 truncate"
-                          >
-                            {projectDetail.versions
-                              .slice()
-                              .reverse()
-                              .map((v) => (
-                                <option key={v.id} value={v.id}>
-                                  v{v.versionNumber} ({v.hash}) — {v.commitMessage}
-                                </option>
-                              ))}
-                          </select>
+                          <p className="text-xs text-slate-600 dark:text-slate-400 max-w-3xl">{projectDetail.description}</p>
                         </div>
                       </div>
                     )}
@@ -1724,19 +1767,19 @@ export default function App() {
 
                         {activeTab === 'compare' && (
                           <div className="space-y-5">
-                            <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-lg w-full sm:w-fit overflow-x-auto no-scrollbar text-xs">
+                            <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg w-full sm:w-fit overflow-x-auto no-scrollbar text-xs">
                               <button
                                 type="button"
                                 onClick={() => setCompareSubTab('whatif')}
                                 className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
-                                  compareSubTab === 'whatif' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                  compareSubTab === 'whatif' ? 'text-white' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                                 }`}
                               >
                                 {compareSubTab === 'whatif' && (
                                   <motion.span
                                     layoutId="compare-subtab-pill"
                                     transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
-                                    className="absolute inset-0 bg-slate-900 rounded-md"
+                                    className="absolute inset-0 bg-slate-900 dark:bg-teal-600 rounded-md"
                                   />
                                 )}
                                 <span className="relative z-10">{t.compare.tabWhatIf}</span>
@@ -1745,14 +1788,14 @@ export default function App() {
                                 type="button"
                                 onClick={() => setCompareSubTab('metrics')}
                                 className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
-                                  compareSubTab === 'metrics' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                  compareSubTab === 'metrics' ? 'text-white' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                                 }`}
                               >
                                 {compareSubTab === 'metrics' && (
                                   <motion.span
                                     layoutId="compare-subtab-pill"
                                     transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
-                                    className="absolute inset-0 bg-slate-900 rounded-md"
+                                    className="absolute inset-0 bg-slate-900 dark:bg-teal-600 rounded-md"
                                   />
                                 )}
                                 <span className="relative z-10">{t.compare.tabMetrics}</span>
@@ -1761,14 +1804,14 @@ export default function App() {
                                 type="button"
                                 onClick={() => setCompareSubTab('batch')}
                                 className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
-                                  compareSubTab === 'batch' ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                                  compareSubTab === 'batch' ? 'text-white' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                                 }`}
                               >
                                 {compareSubTab === 'batch' && (
                                   <motion.span
                                     layoutId="compare-subtab-pill"
                                     transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
-                                    className="absolute inset-0 bg-slate-900 rounded-md"
+                                    className="absolute inset-0 bg-slate-900 dark:bg-teal-600 rounded-md"
                                   />
                                 )}
                                 <span className="relative z-10">{t.compare.tabBatch}</span>
@@ -1845,6 +1888,11 @@ export default function App() {
         activeRun={activeRun}
       />
 
+      <ScientificCalculatorModal
+        open={calculatorModalOpen}
+        onClose={() => setCalculatorModalOpen(false)}
+      />
+
       <ProfileOnboardingModal
         user={user}
         forceOpenKey={onboardingForceKey}
@@ -1867,7 +1915,7 @@ export default function App() {
         onProjectAnalyzeBuildSuccess={handleProjectAnalyzeBuildSuccess}
       />
 
-      <Toaster position="bottom-left" richColors closeButton />
+      <Toaster position="bottom-left" theme={theme} richColors closeButton />
     </div>
   );
 }

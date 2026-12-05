@@ -12,7 +12,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { authFetch } from '../context/AuthContext.tsx';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
 import { modelSpecToLatex, parseMathEquationsToSpec } from '../shared/equationParser.ts';
@@ -34,6 +34,9 @@ type InputMethod = 'visual' | 'equations' | 'excel' | 'ai';
 interface CreateProjectStudioProps {
   hasExistingProjects: boolean;
   onCancel?: () => void;
+  canExcelIo?: boolean;
+  canAiDraft?: boolean;
+  canSolveRun?: boolean;
   onCreateProject: (params: {
     name: string;
     domain: ModelSpec['domain'];
@@ -56,10 +59,19 @@ const DOMAINS: Array<NonNullable<ModelSpec['domain']>> = [
 export function CreateProjectStudio({
   hasExistingProjects,
   onCancel,
+  canExcelIo = true,
+  canAiDraft = true,
+  canSolveRun = true,
   onCreateProject,
 }: CreateProjectStudioProps) {
   const { lang, currency, setCurrency, currencySymbol, t } = useLanguage();
   const [inputMethod, setInputMethod] = useState<InputMethod>('visual');
+
+  useEffect(() => {
+    if ((inputMethod === 'excel' && !canExcelIo) || (inputMethod === 'ai' && !canAiDraft)) {
+      setInputMethod('visual');
+    }
+  }, [inputMethod, canExcelIo, canAiDraft]);
 
   // Project Identity (blank so user inputs their own details)
   const [projectName, setProjectName] = useState('');
@@ -514,12 +526,14 @@ export function CreateProjectStudio({
           <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs overflow-x-auto no-scrollbar max-w-full w-full sm:w-auto">
             {(
               [
-                { id: 'visual', label: t.creator.tabVisual, icon: null },
-                { id: 'equations', label: t.creator.tabEquations, icon: <Sigma className="w-3.5 h-3.5" /> },
-                { id: 'excel', label: t.creator.tabExcel, icon: <FileSpreadsheet className="w-3.5 h-3.5" /> },
-                { id: 'ai', label: t.creator.tabAi, icon: <Sparkles className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" /> },
+                { id: 'visual', label: t.creator.tabVisual, icon: null, visible: true },
+                { id: 'equations', label: t.creator.tabEquations, icon: <Sigma className="w-3.5 h-3.5" />, visible: true },
+                { id: 'excel', label: t.creator.tabExcel, icon: <FileSpreadsheet className="w-3.5 h-3.5" />, visible: canExcelIo },
+                { id: 'ai', label: t.creator.tabAi, icon: <Sparkles className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />, visible: canAiDraft },
               ] as const
-            ).map((tabItem) => (
+            )
+              .filter((tabItem) => tabItem.visible)
+              .map((tabItem) => (
               <button
                 key={tabItem.id}
                 type="button"
@@ -1198,16 +1212,18 @@ export function CreateProjectStudio({
               <FolderPlus className="w-3.5 h-3.5" />
               {t.actions.saveProjectOnly}
             </button>
-            <motion.button
-              whileTap={{ scale: 0.98 }}
-              type="button"
-              disabled={submitting}
-              onClick={() => handleSubmitProject(true)}
-              className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg whitespace-nowrap w-full sm:w-auto"
-            >
-              <Play className="w-3.5 h-3.5" />
-              {submitting ? t.actions.creatingSolving : t.actions.createAndSolve}
-            </motion.button>
+            {canSolveRun && (
+              <motion.button
+                whileTap={{ scale: 0.98 }}
+                type="button"
+                disabled={submitting}
+                onClick={() => handleSubmitProject(true)}
+                className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg whitespace-nowrap w-full sm:w-auto"
+              >
+                <Play className="w-3.5 h-3.5" />
+                {submitting ? t.actions.creatingSolving : t.actions.createAndSolve}
+              </motion.button>
+            )}
           </div>
         </div>
 

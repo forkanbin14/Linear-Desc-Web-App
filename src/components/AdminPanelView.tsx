@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -10,13 +10,17 @@ import {
   Eye,
   FolderKanban,
   Layers,
+  Lock,
   MapPin,
   Phone,
   RefreshCw,
+  Save,
   Search,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
+  Unlock,
   UserCheck,
   Users,
   X,
@@ -38,8 +42,16 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ADMIN_EMAIL, useAuth } from '../context/AuthContext.tsx';
-import { db } from '../firebase.ts';
+import { db, handleFirestoreError, OperationType } from '../firebase.ts';
 import { useLanguage } from '../i18n/LanguageContext.tsx';
+import {
+  ALL_FEATURE_ACCESS_KEYS,
+  areFeatureArraysEqual,
+  FEATURE_ONLY_ACCESS_ITEMS,
+  MENU_ACCESS_ITEMS,
+  sanitizeDisabledFeatures,
+  type FeatureAccessKey,
+} from '../shared/featureAccess.ts';
 import type {
   AdminOverviewResponse,
   AuthUser,
@@ -72,6 +84,7 @@ interface FirestoreUserRecord {
   coverDataUrl?: string;
   onboardingCompleted: boolean;
   verifiedBadge: boolean;
+  disabledFeatures: FeatureAccessKey[];
   createdAt: string;
   updatedAt: string;
 }
@@ -130,6 +143,7 @@ function mapDocToUserRecord(id: string, data: Record<string, unknown>): Firestor
         : undefined,
     onboardingCompleted: Boolean(data.onboardingCompleted),
     verifiedBadge: Boolean(data.verifiedBadge),
+    disabledFeatures: sanitizeDisabledFeatures(data.disabledFeatures),
     createdAt: toIsoString(data.createdAt),
     updatedAt: toIsoString(data.updatedAt),
   };
@@ -160,6 +174,10 @@ export function AdminPanelView({
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [togglingBadgeUserId, setTogglingBadgeUserId] = useState<string | null>(null);
+  const [draftDisabledFeatures, setDraftDisabledFeatures] = useState<FeatureAccessKey[]>([]);
+  const [savingAccessUserId, setSavingAccessUserId] = useState<string | null>(null);
+  const accessSectionRef = useRef<HTMLDivElement | null>(null);
+  const detailCardRef = useRef<HTMLDivElement | null>(null);
 
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
@@ -167,6 +185,10 @@ export function AdminPanelView({
   const [confirmDeleteProjectId, setConfirmDeleteProjectId] = useState<string | null>(null);
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [openingProjectId, setOpeningProjectId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraftDisabledFeatures(selectedUser?.disabledFeatures ?? []);
+  }, [selectedUser?.uid, selectedUser?.disabledFeatures]);
 
   const loadAdminData = useCallback(async () => {
     if (!adminUser.isAdmin) return;
@@ -189,6 +211,11 @@ export function AdminPanelView({
         );
         setUsers(mapped);
       } catch (err) {
+        try {
+          handleFirestoreError(err, OperationType.LIST, 'users');
+        } catch {
+          // Structured error logged via handleFirestoreError
+        }
         setUsersError(
           err instanceof Error
             ? err.message
@@ -317,6 +344,11 @@ export function AdminPanelView({
           : `Removed user profile for ${target.name}.`,
       );
     } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.DELETE, `users/${target.uid}`);
+      } catch {
+        // Structured error logged
+      }
       toast.error(err instanceof Error ? err.message : 'Failed to delete user document');
     } finally {
       setDeletingUserId(null);
@@ -347,9 +379,74 @@ export function AdminPanelView({
             : `Removed verification badge from ${target.name}.`,
       );
     } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${target.uid}`);
+      } catch {
+        // Structured error logged
+      }
       toast.error(err instanceof Error ? err.message : 'Failed to update verification badge');
     } finally {
       setTogglingBadgeUserId(null);
+    }
+  };
+
+  const handleOpenUserAccessPanel = (target: FirestoreUserRecord, scrollToAccess = false) => {
+    setSelectedUser(target);
+    window.setTimeout(() => {
+      const el = scrollToAccess ? accessSectionRef.current : detailCardRef.current;
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
+
+  const handleToggleAccessKey = (key: FeatureAccessKey) => {
+    setDraftDisabledFeatures((prev) => {
+      const exists = prev.includes(key);
+      const next = exists ? prev.filter((k) => k !== key) : [...prev, key];
+      return sanitizeDisabledFeatures(next);
+    });
+  };
+
+  const handleSaveUserAccess = async (target: FirestoreUserRecord, overrideList?: FeatureAccessKey[]) => {
+    if (target.uid === adminUser.id || target.email.toLowerCase() === ADMIN_EMAIL) {
+      toast.error(
+        isBn
+          ? 'অ্যাডমিন অ্যাকাউন্টের ফিচার বন্ধ করা যাবে না।'
+          : 'Cannot restrict features on the admin account.',
+      );
+      return;
+    }
+    const cleanNext = sanitizeDisabledFeatures(overrideList ?? draftDisabledFeatures);
+    setSavingAccessUserId(target.uid);
+    try {
+      await updateDoc(doc(db, 'users', target.uid), {
+        disabledFeatures: cleanNext,
+        updatedAt: serverTimestamp(),
+      });
+      setUsers((prev) =>
+        prev.map((u) => (u.uid === target.uid ? { ...u, disabledFeatures: cleanNext } : u)),
+      );
+      setSelectedUser((prev) =>
+        prev && prev.uid === target.uid ? { ...prev, disabledFeatures: cleanNext } : prev,
+      );
+      setDraftDisabledFeatures(cleanNext);
+      toast.success(
+        cleanNext.length === 0
+          ? isBn
+            ? `${target.name}-এর সকল মেনু ও ফিচার চালু করা হয়েছে।`
+            : `All menus and features enabled for ${target.name}.`
+          : isBn
+            ? `${target.name}-এর জন্য ${cleanNext.length}টি মেনু/ফিচার সীমাবদ্ধ করা হয়েছে।`
+            : `Updated access for ${target.name} (${cleanNext.length} disabled).`,
+      );
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${target.uid}`);
+      } catch {
+        // Structured error logged
+      }
+      toast.error(err instanceof Error ? err.message : 'Failed to update user access controls');
+    } finally {
+      setSavingAccessUserId(null);
     }
   };
 
@@ -627,7 +724,8 @@ export function AdminPanelView({
           )}
 
           {selectedUser && (
-            <Card className="bg-white dark:bg-slate-900 border-teal-200 dark:border-teal-800/70 rounded-2xl p-4 sm:p-5 space-y-4 ring-0 shadow-xs">
+            <div ref={detailCardRef}>
+              <Card className="bg-white dark:bg-slate-900 border-teal-200 dark:border-teal-800/70 rounded-2xl p-4 sm:p-5 space-y-4 ring-0 shadow-xs">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-slate-900 to-teal-800 text-white font-bold text-sm flex items-center justify-center shrink-0">
@@ -810,7 +908,217 @@ export function AdminPanelView({
                   )}
                 </div>
               </div>
-            </Card>
+
+              {/* Per-User Selective Menu & Feature Access Controls */}
+              <div
+                ref={accessSectionRef}
+                className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4"
+              >
+                {(() => {
+                  const isTargetAdmin =
+                    selectedUser.uid === adminUser.id ||
+                    selectedUser.email.toLowerCase() === ADMIN_EMAIL;
+                  const hasAccessChanges = !areFeatureArraysEqual(
+                    selectedUser.disabledFeatures,
+                    draftDisabledFeatures,
+                  );
+                  const isSavingAccess = savingAccessUserId === selectedUser.uid;
+                  const enabledCount = ALL_FEATURE_ACCESS_KEYS.length - draftDisabledFeatures.length;
+
+                  return (
+                    <>
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <SlidersHorizontal className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                              {isBn
+                                ? 'মেনু ও ফিচার অ্যাক্সেস নিয়ন্ত্রণ'
+                                : 'Menu & Feature Access Control'}
+                            </h4>
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums">
+                              {enabledCount}/{ALL_FEATURE_ACCESS_KEYS.length}{' '}
+                              {isBn ? 'সচল' : 'enabled'}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {isTargetAdmin
+                              ? isBn
+                                ? 'অ্যাডমিন অ্যাকাউন্টের সকল মেনু ও ফিচার সর্বদা সচল থাকে।'
+                                : 'The system administrator account retains full unrestricted access.'
+                              : isBn
+                                ? 'যে মেনু বা ফিচারগুলো বন্ধ রাখতে চান সেগুলোতে ক্লিক করে সেভ করুন — ইউজারের স্ক্রিনে সাথে সাথে আপডেট হবে।'
+                                : 'Toggle individual navigation menus and tools on or off for this user. Changes apply in real time upon save.'}
+                          </p>
+                        </div>
+
+                        {!isTargetAdmin && (
+                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              disabled={isSavingAccess || draftDisabledFeatures.length === 0}
+                              onClick={() => setDraftDisabledFeatures([])}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 disabled:opacity-50 transition-colors"
+                            >
+                              <Unlock className="w-3 h-3" />
+                              <span>{isBn ? 'সব চালু করুন' : 'Enable All'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={
+                                isSavingAccess ||
+                                draftDisabledFeatures.length === ALL_FEATURE_ACCESS_KEYS.length
+                              }
+                              onClick={() => setDraftDisabledFeatures([...ALL_FEATURE_ACCESS_KEYS])}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-200 hover:text-rose-700 dark:hover:text-rose-300 disabled:opacity-50 transition-colors"
+                            >
+                              <Lock className="w-3 h-3" />
+                              <span>{isBn ? 'সব বন্ধ করুন' : 'Disable All'}</span>
+                            </button>
+                            {hasAccessChanges && (
+                              <button
+                                type="button"
+                                disabled={isSavingAccess}
+                                onClick={() =>
+                                  setDraftDisabledFeatures(selectedUser.disabledFeatures)
+                                }
+                                className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                              >
+                                {isBn ? 'রিসেট' : 'Reset'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={isSavingAccess || !hasAccessChanges}
+                              onClick={() => void handleSaveUserAccess(selectedUser)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white disabled:opacity-50 transition-colors shadow-2xs"
+                            >
+                              <Save className="w-3.5 h-3.5" />
+                              <span>
+                                {isSavingAccess
+                                  ? isBn
+                                    ? 'সেভ হচ্ছে...'
+                                    : 'Saving...'
+                                  : isBn
+                                    ? 'পরিবর্তন সেভ করুন'
+                                    : 'Save Permissions'}
+                              </span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Section A: Top-Level Navigation Menus (5) */}
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          {isBn
+                            ? `টপ নেভিগেশন মেনুসমূহ (${MENU_ACCESS_ITEMS.length}টি)`
+                            : `Workspace Navigation Menus (${MENU_ACCESS_ITEMS.length})`}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                          {MENU_ACCESS_ITEMS.map((item) => {
+                            const disabled =
+                              !isTargetAdmin && draftDisabledFeatures.includes(item.key);
+                            return (
+                              <button
+                                key={item.key}
+                                type="button"
+                                disabled={isTargetAdmin || isSavingAccess}
+                                onClick={() => handleToggleAccessKey(item.key)}
+                                aria-pressed={!disabled}
+                                className={`flex items-start justify-between gap-2.5 p-2.5 rounded-xl border text-left transition-colors disabled:opacity-70 ${
+                                  disabled
+                                    ? 'border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/25'
+                                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 hover:border-teal-300 dark:hover:border-teal-700'
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div
+                                    className={`text-xs font-semibold truncate ${
+                                      disabled
+                                        ? 'text-rose-800 dark:text-rose-300 line-through'
+                                        : 'text-slate-900 dark:text-slate-100'
+                                    }`}
+                                  >
+                                    {isBn ? item.labelBn : item.labelEn}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
+                                    {isBn ? item.descBn : item.descEn}
+                                  </div>
+                                </div>
+                                <span
+                                  className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${
+                                    disabled
+                                      ? 'bg-rose-600 text-white'
+                                      : 'bg-emerald-600 text-white'
+                                  }`}
+                                >
+                                  {disabled ? (isBn ? 'বন্ধ' : 'OFF') : isBn ? 'চালু' : 'ON'}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Section B: Workspace Features (11) */}
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          {isBn
+                            ? `ওয়ার্কস্পেস ফিচার ও টুলস (${FEATURE_ONLY_ACCESS_ITEMS.length}টি)`
+                            : `Workspace Features & Tools (${FEATURE_ONLY_ACCESS_ITEMS.length})`}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                          {FEATURE_ONLY_ACCESS_ITEMS.map((item) => {
+                            const disabled =
+                              !isTargetAdmin && draftDisabledFeatures.includes(item.key);
+                            return (
+                              <button
+                                key={item.key}
+                                type="button"
+                                disabled={isTargetAdmin || isSavingAccess}
+                                onClick={() => handleToggleAccessKey(item.key)}
+                                aria-pressed={!disabled}
+                                className={`flex items-start justify-between gap-2.5 p-2.5 rounded-xl border text-left transition-colors disabled:opacity-70 ${
+                                  disabled
+                                    ? 'border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/25'
+                                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 hover:border-teal-300 dark:hover:border-teal-700'
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div
+                                    className={`text-xs font-semibold truncate ${
+                                      disabled
+                                        ? 'text-rose-800 dark:text-rose-300 line-through'
+                                        : 'text-slate-900 dark:text-slate-100'
+                                    }`}
+                                  >
+                                    {isBn ? item.labelBn : item.labelEn}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
+                                    {isBn ? item.descBn : item.descEn}
+                                  </div>
+                                </div>
+                                <span
+                                  className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${
+                                    disabled
+                                      ? 'bg-rose-600 text-white'
+                                      : 'bg-emerald-600 text-white'
+                                  }`}
+                                >
+                                  {disabled ? (isBn ? 'বন্ধ' : 'OFF') : isBn ? 'চালু' : 'ON'}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+              </Card>
+            </div>
           )}
 
           <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden ring-0 shadow-2xs">
@@ -945,12 +1253,40 @@ export function AdminPanelView({
 
                               <button
                                 type="button"
-                                onClick={() => setSelectedUser(u)}
+                                onClick={() => handleOpenUserAccessPanel(u, false)}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold transition-colors"
                               >
                                 <Eye className="w-3 h-3 text-teal-700 dark:text-teal-400" />
                                 <span>{isBn ? 'বিস্তারিত' : 'Inspect'}</span>
                               </button>
+
+                              {!isSelfAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenUserAccessPanel(u, true)}
+                                  title={
+                                    isBn
+                                      ? 'মেনু ও ফিচার চালু/বন্ধ করুন'
+                                      : 'Manage user menu & feature access'
+                                  }
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-semibold transition-colors ${
+                                    u.disabledFeatures.length > 0
+                                      ? 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60'
+                                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+                                  }`}
+                                >
+                                  <SlidersHorizontal className="w-3 h-3 text-teal-700 dark:text-teal-400" />
+                                  <span>
+                                    {u.disabledFeatures.length > 0
+                                      ? isBn
+                                        ? `অ্যাক্সেস (${u.disabledFeatures.length} বন্ধ)`
+                                        : `Access (${u.disabledFeatures.length} off)`
+                                      : isBn
+                                        ? 'ফিচার নিয়ন্ত্রণ'
+                                        : 'Access'}
+                                  </span>
+                                </button>
+                              )}
 
                               {!isSelfAdmin &&
                                 (isConfirming ? (

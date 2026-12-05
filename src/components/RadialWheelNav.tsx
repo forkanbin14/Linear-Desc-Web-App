@@ -24,6 +24,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { useLanguage, type AppCurrency } from '../i18n/LanguageContext.tsx';
+import { isFeatureEnabled, isMenuEnabled } from '../shared/featureAccess.ts';
 import type { AuthUser, ProjectSummary } from '../shared/types.ts';
 import type { SidebarNavTab } from './Sidebar.tsx';
 import { VerifiedBadgeTik } from './VerifiedBadgeTik.tsx';
@@ -112,7 +113,7 @@ export function RadialWheelNav({
     }
   }, [open]);
 
-  const navItems: Array<{
+  const allNavItems: Array<{
     id: SidebarNavTab;
     label: string;
     shortLabel: string;
@@ -156,13 +157,25 @@ export function RadialWheelNav({
     },
   ];
 
+  const navItems = allNavItems.filter((item) => isMenuEnabled(user, item.id));
+
+  const canCreateProject = isFeatureEnabled(user, 'feature:create_project');
+  const canAiDraft = isFeatureEnabled(user, 'feature:ai_draft');
+  const canTemplates = isFeatureEnabled(user, 'feature:templates');
+  const canCalculator = isFeatureEnabled(user, 'feature:calculator');
+  const canSolveRun = isFeatureEnabled(user, 'feature:solve_run');
+
   const currentTab: SidebarNavTab = creatingProject ? 'builder' : activeTab;
-  const focusedTab = hoveredTab ?? currentTab;
+  const focusedTab = hoveredTab && navItems.some((item) => item.id === hoveredTab)
+    ? hoveredTab
+    : navItems.some((item) => item.id === currentTab)
+      ? currentTab
+      : navItems[0]?.id ?? currentTab;
   const focusedIdx = Math.max(
     0,
     navItems.findIndex((item) => item.id === focusedTab)
   );
-  const focusedItem = navItems[focusedIdx];
+  const focusedItem = navItems[focusedIdx] ?? null;
 
   const isCompactWheel = viewportSize.width < 400 || viewportSize.height < 520;
   const isMediumWheel = !isCompactWheel && (viewportSize.width < 640 || viewportSize.height < 680);
@@ -171,14 +184,17 @@ export function RadialWheelNav({
   const orbSize = isCompactWheel ? 40 : isMediumWheel ? 46 : 52;
   const hubSize = isCompactWheel ? 92 : isMediumWheel ? 104 : 122;
   const closeBtnOffset = isCompactWheel ? 12 : isMediumWheel ? 20 : 28;
+  const stepAngleDeg = navItems.length > 0 ? 360 / navItems.length : 72;
 
   const handleSpinBy = (delta: number) => {
+    if (navItems.length === 0) return;
     setSpinSteps((prev) => prev + delta);
     const nextIdx = (focusedIdx + delta + navItems.length) % navItems.length;
     setHoveredTab(navItems[nextIdx].id);
   };
 
   const handleWheelScroll = (e: WheelEvent<HTMLDivElement>) => {
+    if (navItems.length <= 1) return;
     if (Math.abs(e.deltaY) < 8 && Math.abs(e.deltaX) < 8) return;
     const dir = (e.deltaY || e.deltaX) > 0 ? 1 : -1;
     handleSpinBy(dir);
@@ -274,10 +290,13 @@ export function RadialWheelNav({
 
             </svg>
 
-            {/* 5 Orbital Circular Wheel Nodes */}
+            {/* Orbital Circular Wheel Nodes */}
             {navItems.map((item, idx) => {
               const Icon = item.icon;
-              const angleDeg = WHEEL_ANGLES_DEG[idx] + spinSteps * 72;
+              const baseAngle = navItems.length === WHEEL_ANGLES_DEG.length
+                ? WHEEL_ANGLES_DEG[idx]
+                : -90 + idx * stepAngleDeg;
+              const angleDeg = baseAngle + spinSteps * stepAngleDeg;
               const rad = (angleDeg * Math.PI) / 180;
               const x = Math.cos(rad) * orbitRadius;
               const y = Math.sin(rad) * orbitRadius;
@@ -344,30 +363,38 @@ export function RadialWheelNav({
               whileTap={{ scale: 0.95 }}
               transition={{ duration: 0.1 }}
               onClick={() => {
-                onSelectTab(focusedItem.id);
+                if (focusedItem) {
+                  onSelectTab(focusedItem.id);
+                }
                 onClose();
               }}
               style={{ width: hubSize, height: hubSize }}
               className="relative z-30 rounded-full bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950 border-2 border-teal-400/60 shadow-2xl shadow-black/60 flex flex-col items-center justify-center text-center px-2 group focus-visible:outline-2 focus-visible:outline-teal-400"
             >
-              <motion.span
-                key={focusedItem.id}
-                initial={{ scale: 0.84, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.09 }}
-                className="flex flex-col items-center gap-0.5 sm:gap-1"
-              >
-                {(() => {
-                  const FocusedIcon = focusedItem.icon;
-                  return <FocusedIcon className="w-4.5 h-4.5 sm:w-5.5 sm:h-5.5 text-teal-300" />;
-                })()}
-                <span className="text-[10px] sm:text-[11px] font-bold text-white leading-tight line-clamp-2">
-                  {focusedItem.label}
+              {focusedItem ? (
+                <motion.span
+                  key={focusedItem.id}
+                  initial={{ scale: 0.84, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.09 }}
+                  className="flex flex-col items-center gap-0.5 sm:gap-1"
+                >
+                  {(() => {
+                    const FocusedIcon = focusedItem.icon;
+                    return <FocusedIcon className="w-4.5 h-4.5 sm:w-5.5 sm:h-5.5 text-teal-300" />;
+                  })()}
+                  <span className="text-[10px] sm:text-[11px] font-bold text-white leading-tight line-clamp-2">
+                    {focusedItem.label}
+                  </span>
+                  <span className="text-[9px] sm:text-[10px] font-mono text-teal-300/90 tabular-nums">
+                    {currency === 'BDT' ? '৳ BDT' : '$ USD'}
+                  </span>
+                </motion.span>
+              ) : (
+                <span className="text-[10px] sm:text-[11px] font-semibold text-slate-300 leading-tight px-1">
+                  {lang === 'bn' ? 'মেনু সীমাবদ্ধ' : 'Restricted'}
                 </span>
-                <span className="text-[9px] sm:text-[10px] font-mono text-teal-300/90 tabular-nums">
-                  {currency === 'BDT' ? '৳ BDT' : '$ USD'}
-                </span>
-              </motion.span>
+              )}
             </motion.button>
           </motion.div>
 
@@ -445,59 +472,67 @@ export function RadialWheelNav({
             </div>
 
             {/* Controls Row 2: Quick Workspace Actions */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-              <Button
-                type="button"
-                onClick={() => {
-                  onOpenCreateProject();
-                  onClose();
-                }}
-                className="h-8.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                {t.actions.newProject}
-              </Button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {canCreateProject && (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    onOpenCreateProject();
+                    onClose();
+                  }}
+                  className="h-8.5 flex-1 min-w-[110px] rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  {t.actions.newProject}
+                </Button>
+              )}
 
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  onOpenAiDraft();
-                  onClose();
-                }}
-                className="h-8.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                {t.actions.aiDraft}
-              </Button>
+              {canAiDraft && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    onOpenAiDraft();
+                    onClose();
+                  }}
+                  className="h-8.5 flex-1 min-w-[100px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                  {t.actions.aiDraft}
+                </Button>
+              )}
 
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  onOpenTemplates();
-                  onClose();
-                }}
-                className="h-8.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium"
-              >
-                <BookOpen className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
-                {t.actions.examples}
-              </Button>
+              {canTemplates && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    onOpenTemplates();
+                    onClose();
+                  }}
+                  className="h-8.5 flex-1 min-w-[100px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
+                  {t.actions.examples}
+                </Button>
+              )}
 
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  onOpenCalculator();
-                  onClose();
-                }}
-                className="h-8.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium"
-              >
-                <Calculator className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                <span>{lang === 'bn' ? 'ক্যালকুলেটর' : 'Calculator'}</span>
-              </Button>
+              {canCalculator && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    onOpenCalculator();
+                    onClose();
+                  }}
+                  className="h-8.5 flex-1 min-w-[100px] rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium"
+                >
+                  <Calculator className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                  <span>{lang === 'bn' ? 'ক্যালকুলেটর' : 'Calculator'}</span>
+                </Button>
+              )}
 
-              {hasActiveModel && !creatingProject ? (
+              {hasActiveModel && !creatingProject && canSolveRun ? (
                 <button
                   type="button"
                   disabled={solving}
@@ -505,7 +540,7 @@ export function RadialWheelNav({
                     onExecuteSolve();
                     onClose();
                   }}
-                  className="h-8.5 px-3 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold disabled:opacity-60 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="h-8.5 flex-1 min-w-[110px] px-3 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold disabled:opacity-60 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>{solving ? t.actions.solving : t.actions.solveModel}</span>
@@ -514,7 +549,7 @@ export function RadialWheelNav({
                 <button
                   type="button"
                   onClick={() => setShowProjectsTray((prev) => !prev)}
-                  className="flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 rounded-xl transition-colors whitespace-nowrap"
+                  className="flex-1 min-w-[120px] flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 rounded-xl transition-colors whitespace-nowrap"
                 >
                   <FolderKanban className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                   <span>{t.sidebar.yourProjects}</span>
@@ -526,8 +561,8 @@ export function RadialWheelNav({
               )}
             </div>
 
-            {/* Expandable Projects Switcher when Active Model exists or clicked */}
-            {(hasActiveModel && !creatingProject) && (
+            {/* Expandable Projects Switcher when Active Model exists & Solve button is shown */}
+            {(hasActiveModel && !creatingProject && canSolveRun) && (
               <button
                 type="button"
                 onClick={() => setShowProjectsTray((prev) => !prev)}

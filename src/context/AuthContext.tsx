@@ -21,6 +21,10 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../firebase.ts';
+import {
+  areFeatureArraysEqual,
+  sanitizeDisabledFeatures,
+} from '../shared/featureAccess.ts';
 import type { AuthUser } from '../shared/types.ts';
 
 export const ADMIN_EMAIL = 'forkanbin14@gmail.com';
@@ -155,6 +159,7 @@ function buildFallbackAuthUser(fbUser: FirebaseUser): AuthUser {
     email,
     emailVerified: fbUser.emailVerified,
     isAdmin: isAdminEmail(email, fbUser.emailVerified),
+    disabledFeatures: [],
     avatarDataUrl: fbUser.photoURL ? fbUser.photoURL.slice(0, USER_PROFILE_LIMITS.AVATAR_MAX) : undefined,
     createdAt: fbUser.metadata.creationTime || nowIso,
     lastLoginAt: fbUser.metadata.lastSignInTime || nowIso,
@@ -225,12 +230,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               coverDataUrl: '',
               onboardingCompleted: false,
               verifiedBadge: false,
+              disabledFeatures: [],
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
             return {
               ...fallback,
               verifiedBadge: false,
+              disabledFeatures: [],
               avatarDataUrl: initialAvatar || undefined,
               skills: [],
               certifications: [],
@@ -269,6 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             emailVerified: resolvedVerified,
             verifiedBadge: Boolean(data.verifiedBadge),
             isAdmin: isAdminEmail(resolvedEmail, resolvedVerified),
+            disabledFeatures: sanitizeDisabledFeatures(data.disabledFeatures),
             headline: optionalString(data.headline, USER_PROFILE_LIMITS.HEADLINE_MAX),
             organization: optionalString(data.organization, USER_PROFILE_LIMITS.ORGANIZATION_MAX),
             roleTitle: optionalString(data.roleTitle, USER_PROFILE_LIMITS.ROLE_TITLE_MAX),
@@ -345,11 +353,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!snap.exists()) return;
         const data = snap.data() as Record<string, unknown>;
         const nextBadge = Boolean(data.verifiedBadge);
-        setUser((prev) =>
-          prev && prev.id === uid && prev.verifiedBadge !== nextBadge
-            ? { ...prev, verifiedBadge: nextBadge }
-            : prev,
-        );
+        const nextDisabledFeatures = sanitizeDisabledFeatures(data.disabledFeatures);
+        setUser((prev) => {
+          if (!prev || prev.id !== uid) return prev;
+          const badgeChanged = prev.verifiedBadge !== nextBadge;
+          const accessChanged = !areFeatureArraysEqual(prev.disabledFeatures, nextDisabledFeatures);
+          if (!badgeChanged && !accessChanged) return prev;
+          return {
+            ...prev,
+            verifiedBadge: nextBadge,
+            disabledFeatures: nextDisabledFeatures,
+          };
+        });
       },
       (err) => {
         console.error(`Firestore live sync warning (${profilePath}):`, err);

@@ -179,4 +179,41 @@ export const DIRTY_DOZEN_CASES: DirtyDozenCase[] = [
     },
     expected: 'PERMISSION_DENIED',
   },
+  {
+    id: 15,
+    name: 'Non-admin modifying disabledFeatures on profile create',
+    operation: 'create',
+    path: '/users/userA',
+    auth: { uid: 'userA', email: 'a@example.com', email_verified: true },
+    payload: {
+      uid: 'userA',
+      name: 'User A',
+      email: 'a@example.com',
+      emailVerified: true,
+      disabledFeatures: ['menu:compare'],
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 16,
+    name: 'Non-admin modifying disabledFeatures on profile update',
+    operation: 'update',
+    path: '/users/userA',
+    auth: { uid: 'userA', email: 'a@example.com', email_verified: true },
+    payload: {
+      disabledFeatures: [],
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 17,
+    name: 'Admin injecting invalid key outside canonical feature allowlist',
+    operation: 'update',
+    path: '/users/userA',
+    auth: { uid: 'adminUid', email: 'forkanbin14@gmail.com', email_verified: true },
+    payload: {
+      disabledFeatures: ['menu:unknown_hack'],
+    },
+    expected: 'PERMISSION_DENIED',
+  },
 ];

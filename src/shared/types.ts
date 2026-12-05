@@ -1,3 +1,5 @@
+import type { FeatureAccessKey } from './featureAccess.ts';
+
 export type VariableType = 'continuous' | 'integer' | 'binary';
 export type ConstraintSense = '<=' | '>=' | '==';
 export type ObjectiveSense = 'max' | 'min';
@@ -11,6 +13,7 @@ export interface AuthUser {
   emailVerified: boolean;
   verifiedBadge?: boolean;
   isAdmin?: boolean;
+  disabledFeatures?: FeatureAccessKey[];
   headline?: string;
   organization?: string;
   roleTitle?: string;

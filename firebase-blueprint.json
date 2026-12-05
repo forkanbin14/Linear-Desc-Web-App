@@ -104,6 +104,10 @@
           "type": "boolean",
           "description": "Official verification checkmark badge granted or revoked exclusively by the verified admin (forkanbin14@gmail.com)."
         },
+        "disabledFeatures": {
+          "type": "array",
+          "description": "Allowlisted feature and menu access keys disabled for this user exclusively by the verified admin (forkanbin14@gmail.com)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

@@ -27,6 +27,7 @@ import { UserAvatarMenu } from './components/UserAvatarMenu.tsx';
 import { useAuth } from './context/AuthContext.tsx';
 import { useTheme } from './context/ThemeContext.tsx';
 import { useLanguage } from './i18n/LanguageContext.tsx';
+import { isFeatureEnabled, isMenuEnabled } from './shared/featureAccess.ts';
 import type { ModelTemplate } from './shared/templates.ts';
 import type {
   AiAutomationResponse,
@@ -283,12 +284,26 @@ export default function App() {
     projectDetail?.runs[0] ??
     null;
 
+  const canAiAssistant = isFeatureEnabled(user, 'feature:ai_assistant');
+  const canAiDraft = isFeatureEnabled(user, 'feature:ai_draft');
+  const canCalculator = isFeatureEnabled(user, 'feature:calculator');
+  const canTemplates = isFeatureEnabled(user, 'feature:templates');
+  const canCreateProject = isFeatureEnabled(user, 'feature:create_project');
+  const canSolveRun = isFeatureEnabled(user, 'feature:solve_run');
+  const canShareExport = isFeatureEnabled(user, 'feature:share_export');
+  const canExcelIo = isFeatureEnabled(user, 'feature:excel_io');
+  const canWhatIf = isFeatureEnabled(user, 'feature:whatif');
+  const canPerformanceMetrics = isFeatureEnabled(user, 'feature:performance_metrics');
+  const canBatchApi = isFeatureEnabled(user, 'feature:batch_api');
+
   const isStandaloneToolActive =
     activeTab === 'transport' ||
     (activeTab === 'compare' && (compareSubTab === 'batch' || compareSubTab === 'metrics'));
 
   const showCreateStudio =
-    projectsLoaded && (creatingProject || (projects.length === 0 && activeTab === 'builder'));
+    canCreateProject &&
+    projectsLoaded &&
+    (creatingProject || (projects.length === 0 && activeTab === 'builder'));
 
   useEffect(() => {
     if (!user?.isAdmin) {
@@ -297,20 +312,25 @@ export default function App() {
   }, [user?.isAdmin]);
 
   const handleSelectNavTab = (tabId: NavTab) => {
+    if (!isMenuEnabled(user, tabId)) return;
     setAdminPanelOpen(false);
     setProfileViewOpen(false);
     setCreatingProject(false);
     setActiveTab(tabId);
     if (tabId === 'compare' && projects.length === 0) {
-      setCompareSubTab('batch');
+      if (canBatchApi) setCompareSubTab('batch');
+      else if (canPerformanceMetrics) setCompareSubTab('metrics');
     }
   };
 
   const handleOpenCreator = () => {
+    if (!canCreateProject) return;
     setAdminPanelOpen(false);
     setProfileViewOpen(false);
     setCreatingProject(true);
-    setActiveTab('builder');
+    if (isMenuEnabled(user, 'builder')) {
+      setActiveTab('builder');
+    }
   };
 
   const handleOpenProfile = (editMode = false) => {
@@ -404,7 +424,7 @@ export default function App() {
   };
 
   const handleExecuteSolve = async () => {
-    if (!activeVersion) return;
+    if (!activeVersion || !canSolveRun) return;
     setCreatingProject(false);
     if (isDirty && draftSpec) {
       await handleCommitVersion(`Auto-saved edits before solve (v${activeVersion.versionNumber + 1})`);
@@ -643,17 +663,19 @@ export default function App() {
         setExternalBatch({ key: Date.now(), ...auto.batchPayload });
       }
 
-      if (auto.openUiAction === 'create_project') {
+      if (auto.openUiAction === 'create_project' && canCreateProject) {
         handleOpenCreator();
-      } else if (auto.openUiAction === 'examples_modal') {
+      } else if (auto.openUiAction === 'examples_modal' && canTemplates) {
         setTemplatesModalOpen(true);
-      } else if (auto.targetTab) {
+      } else if (auto.targetTab && isMenuEnabled(user, auto.targetTab)) {
         setCreatingProject(false);
         setActiveTab(auto.targetTab);
       }
 
-      if (auto.targetSubTab) {
-        setCompareSubTab(auto.targetSubTab);
+      if (auto.targetSubTab === 'whatif' && canWhatIf) {
+        setCompareSubTab('whatif');
+      } else if (auto.targetSubTab === 'batch' && canBatchApi) {
+        setCompareSubTab('batch');
       }
 
       if (auto.actionType === 'START_PROJECT_DISCOVERY') {
@@ -740,13 +762,47 @@ export default function App() {
     setAutopilotHistory((prev) => [historyItem, ...prev.slice(0, 14)]);
   };
 
-  const navItems: Array<{ id: NavTab; label: string; shortLabel: string; icon: typeof Layers }> = [
+  const allNavItems: Array<{ id: NavTab; label: string; shortLabel: string; icon: typeof Layers }> = [
     { id: 'builder', label: t.nav.builder, shortLabel: lang === 'bn' ? 'স্টুডিও' : 'Studio', icon: Layers },
     { id: 'solve', label: t.nav.solve, shortLabel: lang === 'bn' ? 'সমাধান' : 'Solve', icon: Activity },
     { id: 'sensitivity', label: t.nav.sensitivity, shortLabel: lang === 'bn' ? 'সেন্সিটিভিটি' : 'Sensitivity', icon: Sliders },
     { id: 'transport', label: t.nav.transport, shortLabel: lang === 'bn' ? 'ট্রান্সপোর্ট' : 'Transport', icon: Truck },
     { id: 'compare', label: t.nav.compare, shortLabel: lang === 'bn' ? 'তুলনা' : 'Compare', icon: GitCompare },
   ];
+
+  const navItems = allNavItems.filter((item) => isMenuEnabled(user, item.id));
+
+  const compareSubTabs: Array<{ id: CompareSubTab; label: string }> = [
+    ...(canWhatIf ? [{ id: 'whatif' as const, label: t.compare.tabWhatIf }] : []),
+    ...(canPerformanceMetrics ? [{ id: 'metrics' as const, label: t.compare.tabMetrics }] : []),
+    ...(canBatchApi ? [{ id: 'batch' as const, label: t.compare.tabBatch }] : []),
+  ];
+
+  useEffect(() => {
+    if (navItems.length > 0 && !navItems.some((item) => item.id === activeTab)) {
+      setActiveTab(navItems[0].id);
+    }
+    if (compareSubTabs.length > 0 && !compareSubTabs.some((st) => st.id === compareSubTab)) {
+      setCompareSubTab(compareSubTabs[0].id);
+    }
+    if (!canCalculator) setCalculatorModalOpen(false);
+    if (!canAiDraft) setAiModalOpen(false);
+    if (!canTemplates) setTemplatesModalOpen(false);
+    if (!canShareExport) setShareModalOpen(false);
+    if (!canAiAssistant) setAutopilotExpanded(false);
+    if (!canCreateProject) setCreatingProject(false);
+  }, [
+    user?.disabledFeatures,
+    user?.isAdmin,
+    activeTab,
+    compareSubTab,
+    canCalculator,
+    canAiDraft,
+    canTemplates,
+    canShareExport,
+    canAiAssistant,
+    canCreateProject,
+  ]);
 
   const isInitialLoading = booting || !projectsLoaded;
 
@@ -756,11 +812,13 @@ export default function App() {
       ? 'admin-panel'
       : profileViewOpen && user
         ? 'user-profile'
-        : showCreateStudio
-          ? 'create-studio'
-          : loadingProject && !isStandaloneToolActive && projects.length > 0
-            ? 'loading-project'
-            : `${selectedProjectId ?? 'none'}_${activeTab}_${activeTab === 'compare' ? compareSubTab : ''}`;
+        : navItems.length === 0
+          ? 'menus-restricted'
+          : showCreateStudio
+            ? 'create-studio'
+            : loadingProject && !isStandaloneToolActive && projects.length > 0
+              ? 'loading-project'
+              : `${selectedProjectId ?? 'none'}_${activeTab}_${activeTab === 'compare' ? compareSubTab : ''}`;
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -780,38 +838,46 @@ export default function App() {
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto">
             {lang === 'bn'
-              ? 'সমাধান ও গ্রাফ দেখার জন্য প্রথমে একটি নতুন প্রজেক্ট তৈরি করুন, Syston দিয়ে মডেল ড্রাফট করুন অথবা উদাহরণ টেমপ্লেট লোড করুন।'
-              : 'Create your first optimization model, draft one with Syston, or load a ready-made example to solve and inspect results.'}
+              ? 'সমাধান ও গ্রাফ দেখার জন্য সচল অপশন থেকে একটি প্রজেক্ট চালু করুন।'
+              : 'Select or launch an optimization project using your available workspace tools.'}
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-2.5">
-          <Button
-            type="button"
-            onClick={handleOpenCreator}
-            className="h-10 sm:h-9 px-4 rounded-xl text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            {t.actions.newProject}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setAiModalOpen(true)}
-            className="h-10 sm:h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-800"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-            {t.actions.aiDraft}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setTemplatesModalOpen(true)}
-            className="h-10 sm:h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-800"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
-            {t.actions.examples}
-          </Button>
-        </div>
+        {(canCreateProject || canAiDraft || canTemplates) && (
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-2.5">
+            {canCreateProject && (
+              <Button
+                type="button"
+                onClick={handleOpenCreator}
+                className="h-10 sm:h-9 px-4 rounded-xl text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                {t.actions.newProject}
+              </Button>
+            )}
+            {canAiDraft && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAiModalOpen(true)}
+                className="h-10 sm:h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-800"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                {t.actions.aiDraft}
+              </Button>
+            )}
+            {canTemplates && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setTemplatesModalOpen(true)}
+                className="h-10 sm:h-9 px-3.5 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-800"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
+                {t.actions.examples}
+              </Button>
+            )}
+          </div>
+        )}
       </Card>
     </motion.div>
   );
@@ -953,23 +1019,25 @@ export default function App() {
                 </motion.button>
 
                 {/* Public Scientific & Manual Calculator Quick Trigger */}
-                <motion.button
-                  whileTap={{ scale: 0.96 }}
-                  type="button"
-                  onClick={() => setCalculatorModalOpen((v) => !v)}
-                  title={lang === 'bn' ? 'সায়েন্টিফিক ও ম্যানুয়াল ক্যালকুলেটর' : 'Scientific & Standard Calculator'}
-                  aria-label={lang === 'bn' ? 'ক্যালকুলেটর খুলুন' : 'Open Calculator'}
-                  className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold border rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                    calculatorModalOpen
-                      ? 'bg-slate-900 dark:bg-teal-600 border-slate-900 dark:border-teal-500 text-white'
-                      : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  <Calculator className={`w-3.5 h-3.5 ${calculatorModalOpen ? 'text-teal-400 dark:text-white' : 'text-teal-700 dark:text-teal-400'}`} />
-                  <span className="hidden 2xl:inline">
-                    {lang === 'bn' ? 'ক্যালকুলেটর' : 'Calculator'}
-                  </span>
-                </motion.button>
+                {canCalculator && (
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
+                    type="button"
+                    onClick={() => setCalculatorModalOpen((v) => !v)}
+                    title={lang === 'bn' ? 'সায়েন্টিফিক ও ম্যানুয়াল ক্যালকুলেটর' : 'Scientific & Standard Calculator'}
+                    aria-label={lang === 'bn' ? 'ক্যালকুলেটর খুলুন' : 'Open Calculator'}
+                    className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold border rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                      calculatorModalOpen
+                        ? 'bg-slate-900 dark:bg-teal-600 border-slate-900 dark:border-teal-500 text-white'
+                        : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <Calculator className={`w-3.5 h-3.5 ${calculatorModalOpen ? 'text-teal-400 dark:text-white' : 'text-teal-700 dark:text-teal-400'}`} />
+                    <span className="hidden 2xl:inline">
+                      {lang === 'bn' ? 'ক্যালকুলেটর' : 'Calculator'}
+                    </span>
+                  </motion.button>
+                )}
 
                 {/* Admin Panel Quick Trigger (Visible exclusively to verified admin email) */}
                 {user?.isAdmin && (
@@ -1034,21 +1102,23 @@ export default function App() {
                 )}
 
                 {activeVersion && !showCreateStudio ? (
-                  <button
-                    type="button"
-                    disabled={solving}
-                    onClick={handleExecuteSolve}
-                    className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-full transition-colors active:scale-95 whitespace-nowrap shrink-0"
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                    <span className="sm:hidden">
-                      {solving ? t.actions.solving : lang === 'bn' ? 'সমাধান' : 'Solve'}
-                    </span>
-                    <span className="hidden sm:inline">
-                      {solving ? t.actions.solving : t.actions.solveModel}
-                    </span>
-                  </button>
-                ) : (
+                  canSolveRun ? (
+                    <button
+                      type="button"
+                      disabled={solving}
+                      onClick={handleExecuteSolve}
+                      className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 min-h-[38px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-full transition-colors active:scale-95 whitespace-nowrap shrink-0"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      <span className="sm:hidden">
+                        {solving ? t.actions.solving : lang === 'bn' ? 'সমাধান' : 'Solve'}
+                      </span>
+                      <span className="hidden sm:inline">
+                        {solving ? t.actions.solving : t.actions.solveModel}
+                      </span>
+                    </button>
+                  ) : null
+                ) : canCreateProject ? (
                   <motion.button
                     whileTap={{ scale: 0.97 }}
                     type="button"
@@ -1059,7 +1129,7 @@ export default function App() {
                     <span className="sm:hidden">{lang === 'bn' ? 'নতুন' : 'New'}</span>
                     <span className="hidden sm:inline">{t.actions.newProject}</span>
                   </motion.button>
-                )}
+                ) : null}
               </>
             )}
           </div>
@@ -1123,82 +1193,102 @@ export default function App() {
                 const hubOffset = 24;
                 const outerR = floatingWheelCompact ? 202 : 240;
                 const innerR = floatingWheelCompact ? 114 : 136;
-                const outerAngles = [171, 153, 135, 117, 99];
-                const innerAngles = [172, 153.5, 135, 116.5, 98];
+                const outerAngles =
+                  navItems.length <= 1
+                    ? [135]
+                    : navItems.map((_, i) => 171 - (i * (171 - 99)) / (navItems.length - 1));
 
                 const utilityOrbs = [
-                  {
-                    id: 'solve_or_new',
-                    label:
-                      activeVersion && !showCreateStudio
-                        ? solving
-                          ? t.actions.solving
-                          : lang === 'bn'
-                            ? 'সমাধান'
-                            : 'Solve'
-                        : lang === 'bn'
-                          ? 'নতুন'
-                          : 'New',
-                    active: false,
-                    highlight: 'primary' as const,
-                    onClick: () => {
-                      if (activeVersion && !showCreateStudio) {
-                        handleExecuteSolve();
-                      } else {
-                        handleOpenCreator();
-                      }
-                      closeFloatingWheel();
-                    },
-                    renderIcon: () =>
-                      activeVersion && !showCreateStudio ? (
-                        <Play className="w-4 h-4 fill-current" />
-                      ) : (
-                        <Plus className="w-4 h-4" />
-                      ),
-                  },
-                  {
-                    id: 'syston_ai',
-                    label: 'Syston',
-                    active: autopilotExpanded,
-                    highlight: 'ai' as const,
-                    onClick: () => {
-                      setAutopilotExpanded(true);
-                      closeFloatingWheel();
-                    },
-                    renderIcon: () => (
-                      <span className="w-6 h-6 rounded-full overflow-hidden bg-white border border-teal-200 flex items-center justify-center">
-                        <OrbitalThreeDots
-                          surface="light"
-                          stageSizeClass="w-6 h-6"
-                          dotSizeClass="w-[4.5px] h-[4.5px]"
-                          restRadius={3.8}
-                          peakRadius={6.5}
-                        />
-                      </span>
-                    ),
-                  },
-                  {
-                    id: 'calculator_tool',
-                    label: lang === 'bn' ? 'ক্যালকুলেটর' : 'Calc',
-                    active: calculatorModalOpen,
-                    highlight: 'teal' as const,
-                    onClick: () => {
-                      setCalculatorModalOpen(true);
-                      closeFloatingWheel();
-                    },
-                    renderIcon: () => <Calculator className="w-3.5 h-3.5" />,
-                  },
-                  {
-                    id: 'share_ws',
-                    label: t.actions.share,
-                    active: false,
-                    highlight: 'emerald' as const,
-                    onClick: () => {
-                      setShareModalOpen(true);
-                      closeFloatingWheel();
-                    },
-                    renderIcon: () => <Share2 className="w-3.5 h-3.5" />,
-                  },
+                  ...(activeVersion && !showCreateStudio
+                    ? canSolveRun
+                      ? [
+                          {
+                            id: 'solve_or_new',
+                            label: solving
+                              ? t.actions.solving
+                              : lang === 'bn'
+                                ? 'সমাধান'
+                                : 'Solve',
+                            active: false,
+                            highlight: 'primary' as const,
+                            onClick: () => {
+                              handleExecuteSolve();
+                              closeFloatingWheel();
+                            },
+                            renderIcon: () => <Play className="w-4 h-4 fill-current" />,
+                          },
+                        ]
+                      : []
+                    : canCreateProject
+                      ? [
+                          {
+                            id: 'solve_or_new',
+                            label: lang === 'bn' ? 'নতুন' : 'New',
+                            active: false,
+                            highlight: 'primary' as const,
+                            onClick: () => {
+                              handleOpenCreator();
+                              closeFloatingWheel();
+                            },
+                            renderIcon: () => <Plus className="w-4 h-4" />,
+                          },
+                        ]
+                      : []),
+                  ...(canAiAssistant
+                    ? [
+                        {
+                          id: 'syston_ai',
+                          label: 'Syston',
+                          active: autopilotExpanded,
+                          highlight: 'ai' as const,
+                          onClick: () => {
+                            setAutopilotExpanded(true);
+                            closeFloatingWheel();
+                          },
+                          renderIcon: () => (
+                            <span className="w-6 h-6 rounded-full overflow-hidden bg-white border border-teal-200 flex items-center justify-center">
+                              <OrbitalThreeDots
+                                surface="light"
+                                stageSizeClass="w-6 h-6"
+                                dotSizeClass="w-[4.5px] h-[4.5px]"
+                                restRadius={3.8}
+                                peakRadius={6.5}
+                              />
+                            </span>
+                          ),
+                        },
+                      ]
+                    : []),
+                  ...(canCalculator
+                    ? [
+                        {
+                          id: 'calculator_tool',
+                          label: lang === 'bn' ? 'ক্যালকুলেটর' : 'Calc',
+                          active: calculatorModalOpen,
+                          highlight: 'teal' as const,
+                          onClick: () => {
+                            setCalculatorModalOpen(true);
+                            closeFloatingWheel();
+                          },
+                          renderIcon: () => <Calculator className="w-3.5 h-3.5" />,
+                        },
+                      ]
+                    : []),
+                  ...(canShareExport
+                    ? [
+                        {
+                          id: 'share_ws',
+                          label: t.actions.share,
+                          active: false,
+                          highlight: 'emerald' as const,
+                          onClick: () => {
+                            setShareModalOpen(true);
+                            closeFloatingWheel();
+                          },
+                          renderIcon: () => <Share2 className="w-3.5 h-3.5" />,
+                        },
+                      ]
+                    : []),
                   {
                     id: 'toggle_lang',
                     label: lang === 'en' ? 'বাংলা' : 'EN',
@@ -1210,6 +1300,11 @@ export default function App() {
                     renderIcon: () => <Languages className="w-3.5 h-3.5" />,
                   },
                 ];
+
+                const innerAngles =
+                  utilityOrbs.length <= 1
+                    ? [135]
+                    : utilityOrbs.map((_, i) => 172 - (i * (172 - 98)) / (utilityOrbs.length - 1));
 
                 return (
                   <motion.div
@@ -1486,36 +1581,38 @@ export default function App() {
           <div className="max-w-[1220px] mx-auto px-3 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-5 sm:pb-24 lg:p-6 lg:pb-10 space-y-3.5 sm:space-y-5">
             {/* Mobile & Tablet Touch Navigation Strip + Quick Utility Bar */}
             <div className="xl:hidden space-y-2">
-              <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar snap-x snap-mandatory shadow-2xs">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = creatingProject
-                    ? item.id === 'builder'
-                    : activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleSelectNavTab(item.id)}
-                      className={`relative flex items-center gap-1.5 px-3 min-h-[42px] text-xs font-medium rounded-lg whitespace-nowrap shrink-0 snap-start transition-colors duration-100 active:scale-[0.97] ${
-                        active ? 'text-white font-semibold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="mobile-nav-pill"
-                          transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
-                          className="absolute inset-0 bg-slate-900 dark:bg-teal-600 rounded-lg"
-                        />
-                      )}
-                      <span className="relative z-10 flex items-center gap-1.5">
-                        <Icon className="w-3.5 h-3.5" />
-                        <span>{item.label}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              {navItems.length > 0 && (
+                <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar snap-x snap-mandatory shadow-2xs">
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = creatingProject
+                      ? item.id === 'builder'
+                      : activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectNavTab(item.id)}
+                        className={`relative flex items-center gap-1.5 px-3 min-h-[42px] text-xs font-medium rounded-lg whitespace-nowrap shrink-0 snap-start transition-colors duration-100 active:scale-[0.97] ${
+                          active ? 'text-white font-semibold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="mobile-nav-pill"
+                            transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
+                            className="absolute inset-0 bg-slate-900 dark:bg-teal-600 rounded-lg"
+                          />
+                        )}
+                        <span className="relative z-10 flex items-center gap-1.5">
+                          <Icon className="w-3.5 h-3.5" />
+                          <span>{item.label}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="sm:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                 <button
@@ -1532,7 +1629,7 @@ export default function App() {
                 >
                   {lang === 'en' ? 'বাংলা' : 'EN'}
                 </button>
-                {activeVersion && !showCreateStudio && (
+                {activeVersion && !showCreateStudio && canCreateProject && (
                   <button
                     type="button"
                     onClick={handleOpenCreator}
@@ -1542,22 +1639,26 @@ export default function App() {
                     <span>{t.actions.newProject}</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setTemplatesModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-700 dark:text-slate-200 whitespace-nowrap active:scale-95 transition-transform shrink-0"
-                >
-                  <BookOpen className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                  <span>{t.actions.examples}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCalculatorModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 whitespace-nowrap active:scale-95 transition-transform shrink-0"
-                >
-                  <Calculator className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                  <span>{lang === 'bn' ? 'ক্যালকুলেটর' : 'Calc'}</span>
-                </button>
+                {canTemplates && (
+                  <button
+                    type="button"
+                    onClick={() => setTemplatesModalOpen(true)}
+                    className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-700 dark:text-slate-200 whitespace-nowrap active:scale-95 transition-transform shrink-0"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                    <span>{t.actions.examples}</span>
+                  </button>
+                )}
+                {canCalculator && (
+                  <button
+                    type="button"
+                    onClick={() => setCalculatorModalOpen(true)}
+                    className="inline-flex items-center gap-1 px-2.5 min-h-[38px] text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 whitespace-nowrap active:scale-95 transition-transform shrink-0"
+                  >
+                    <Calculator className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                    <span>{lang === 'bn' ? 'ক্যালকুলেটর' : 'Calc'}</span>
+                  </button>
+                )}
                 {user?.isAdmin && (
                   <button
                     type="button"
@@ -1653,10 +1754,29 @@ export default function App() {
                       void handleLogoutAndCloseProfile();
                     }}
                   />
+                ) : navItems.length === 0 ? (
+                  <Card className="bg-white dark:bg-slate-900 border-amber-200 dark:border-amber-900/60 rounded-2xl p-6 sm:p-10 max-w-xl mx-auto text-center space-y-3 ring-0 shadow-xs">
+                    <div className="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 flex items-center justify-center mx-auto">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                      {lang === 'bn'
+                        ? 'ওয়ার্কস্পেস মেনুসমূহ সীমাবদ্ধ করা হয়েছে'
+                        : 'Workspace Menus Disabled'}
+                    </h2>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {lang === 'bn'
+                        ? 'অ্যাডমিন আপনার অ্যাকাউন্টের জন্য বর্তমানে সকল ওয়ার্কস্পেস মেনু বন্ধ রেখেছেন। পুনরায় চালুর জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।'
+                        : 'All top-level workspace menus have been disabled for your account by the administrator.'}
+                    </p>
+                  </Card>
                 ) : showCreateStudio ? (
                   <CreateProjectStudio
                     hasExistingProjects={projects.length > 0}
                     onCancel={() => setCreatingProject(false)}
+                    canExcelIo={canExcelIo}
+                    canAiDraft={canAiDraft}
+                    canSolveRun={canSolveRun}
                     onCreateProject={async (p) => {
                       await handleCreateProject(
                         p.name,
@@ -1693,7 +1813,7 @@ export default function App() {
                       <ProjectDetailSkeleton />
                     ) : (
                       <>
-                        {activeTab === 'builder' && (
+                        {activeTab === 'builder' && isMenuEnabled(user, 'builder') && (
                           draftSpec && activeVersion ? (
                             <ModelBuilder
                               spec={draftSpec}
@@ -1707,6 +1827,7 @@ export default function App() {
                                 handleSolveLatestAfterCommit(imported, `Imported Excel workbook: ${filename}`, 'EXCEL_IMPORTED')
                               }
                               committing={committing}
+                              canExcelIo={canExcelIo}
                             />
                           ) : (
                             renderEmptyProjectActionCard(
@@ -1716,7 +1837,7 @@ export default function App() {
                           )
                         )}
 
-                        {activeTab === 'solve' && (
+                        {activeTab === 'solve' && isMenuEnabled(user, 'solve') && (
                           draftSpec ? (
                             <SolveWorkspace
                               spec={draftSpec}
@@ -1728,9 +1849,18 @@ export default function App() {
                               onExecuteSolve={handleExecuteSolve}
                               solving={solving}
                               isDirty={isDirty}
-                              onJumpToIis={() => setActiveTab('sensitivity')}
+                              onJumpToIis={() => {
+                                if (isMenuEnabled(user, 'sensitivity')) {
+                                  setActiveTab('sensitivity');
+                                }
+                              }}
                               onExplainRun={handleExplainRun}
-                              onOpenShare={() => setShareModalOpen(true)}
+                              onOpenShare={canShareExport ? () => setShareModalOpen(true) : undefined}
+                              canSolveRun={canSolveRun}
+                              canExcelIo={canExcelIo}
+                              canShareExport={canShareExport}
+                              canPerformanceMetrics={canPerformanceMetrics}
+                              canAiAssistant={canAiAssistant}
                             />
                           ) : (
                             renderEmptyProjectActionCard(
@@ -1740,7 +1870,7 @@ export default function App() {
                           )
                         )}
 
-                        {activeTab === 'sensitivity' && (
+                        {activeTab === 'sensitivity' && isMenuEnabled(user, 'sensitivity') && (
                           draftSpec ? (
                             <SensitivityAndIis
                               spec={draftSpec}
@@ -1758,90 +1888,73 @@ export default function App() {
                           )
                         )}
 
-                        {activeTab === 'transport' && (
+                        {activeTab === 'transport' && isMenuEnabled(user, 'transport') && (
                           <TransportationStudio
                             externalTransport={externalTransport}
                             externalAssignment={externalAssignment}
                           />
                         )}
 
-                        {activeTab === 'compare' && (
+                        {activeTab === 'compare' && isMenuEnabled(user, 'compare') && (
                           <div className="space-y-5">
-                            <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg w-full sm:w-fit overflow-x-auto no-scrollbar text-xs">
-                              <button
-                                type="button"
-                                onClick={() => setCompareSubTab('whatif')}
-                                className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
-                                  compareSubTab === 'whatif' ? 'text-white' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                                }`}
-                              >
-                                {compareSubTab === 'whatif' && (
-                                  <motion.span
-                                    layoutId="compare-subtab-pill"
-                                    transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
-                                    className="absolute inset-0 bg-slate-900 dark:bg-teal-600 rounded-md"
-                                  />
-                                )}
-                                <span className="relative z-10">{t.compare.tabWhatIf}</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setCompareSubTab('metrics')}
-                                className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
-                                  compareSubTab === 'metrics' ? 'text-white' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                                }`}
-                              >
-                                {compareSubTab === 'metrics' && (
-                                  <motion.span
-                                    layoutId="compare-subtab-pill"
-                                    transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
-                                    className="absolute inset-0 bg-slate-900 dark:bg-teal-600 rounded-md"
-                                  />
-                                )}
-                                <span className="relative z-10">{t.compare.tabMetrics}</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setCompareSubTab('batch')}
-                                className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
-                                  compareSubTab === 'batch' ? 'text-white' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                                }`}
-                              >
-                                {compareSubTab === 'batch' && (
-                                  <motion.span
-                                    layoutId="compare-subtab-pill"
-                                    transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
-                                    className="absolute inset-0 bg-slate-900 dark:bg-teal-600 rounded-md"
-                                  />
-                                )}
-                                <span className="relative z-10">{t.compare.tabBatch}</span>
-                              </button>
-                            </div>
+                            {compareSubTabs.length === 0 ? (
+                              <Card className="bg-white dark:bg-slate-900 border-amber-200 dark:border-amber-900/60 rounded-2xl p-6 text-center space-y-2 ring-0 shadow-xs">
+                                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                  {lang === 'bn'
+                                    ? 'এই মেনুর সকল সাব-ফিচার বর্তমানে অ্যাডমিন দ্বারা বন্ধ রয়েছে।'
+                                    : 'All sub-features under Compare & Batch are currently disabled by the administrator.'}
+                                </p>
+                              </Card>
+                            ) : (
+                              <>
+                                <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg w-full sm:w-fit overflow-x-auto no-scrollbar text-xs">
+                                  {compareSubTabs.map((st) => (
+                                    <button
+                                      key={st.id}
+                                      type="button"
+                                      onClick={() => setCompareSubTab(st.id)}
+                                      className={`relative px-3 py-1.5 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
+                                        compareSubTab === st.id ? 'text-white' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                                      }`}
+                                    >
+                                      {compareSubTab === st.id && (
+                                        <motion.span
+                                          layoutId="compare-subtab-pill"
+                                          transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
+                                          className="absolute inset-0 bg-slate-900 dark:bg-teal-600 rounded-md"
+                                        />
+                                      )}
+                                      <span className="relative z-10">{st.label}</span>
+                                    </button>
+                                  ))}
+                                </div>
 
-                            {compareSubTab === 'whatif' && (
-                              draftSpec && activeVersion ? (
-                                <ScenarioCompare
-                                  spec={draftSpec}
-                                  versionId={activeVersion.id}
-                                  runs={projectDetail?.runs ?? []}
-                                  externalWhatIf={externalWhatIf}
-                                />
-                              ) : (
-                                renderEmptyProjectActionCard(
-                                  'Create a Project First to Run What-If & Scenario Comparisons',
-                                  'What-If ও তুলনামূলক বিশ্লেষণ চালাতে প্রথমে একটি প্রজেক্ট তৈরি করুন',
-                                )
-                              )
-                            )}
-                            {compareSubTab === 'metrics' && (
-                              <PerformanceMetricsPanel
-                                spec={draftSpec}
-                                activeRun={activeRun}
-                                runs={projectDetail?.runs ?? []}
-                              />
-                            )}
-                            {compareSubTab === 'batch' && (
-                              <BatchAndApiPanel externalBatch={externalBatch} />
+                                {compareSubTab === 'whatif' && canWhatIf && (
+                                  draftSpec && activeVersion ? (
+                                    <ScenarioCompare
+                                      spec={draftSpec}
+                                      versionId={activeVersion.id}
+                                      runs={projectDetail?.runs ?? []}
+                                      externalWhatIf={externalWhatIf}
+                                    />
+                                  ) : (
+                                    renderEmptyProjectActionCard(
+                                      'Create a Project First to Run What-If & Scenario Comparisons',
+                                      'What-If ও তুলনামূলক বিশ্লেষণ চালাতে প্রথমে একটি প্রজেক্ট তৈরি করুন',
+                                    )
+                                  )
+                                )}
+                                {compareSubTab === 'metrics' && canPerformanceMetrics && (
+                                  <PerformanceMetricsPanel
+                                    spec={draftSpec}
+                                    activeRun={activeRun}
+                                    runs={projectDetail?.runs ?? []}
+                                  />
+                                )}
+                                {compareSubTab === 'batch' && canBatchApi && (
+                                  <BatchAndApiPanel externalBatch={externalBatch} />
+                                )}
+                              </>
                             )}
                           </div>
                         )}
@@ -1855,43 +1968,51 @@ export default function App() {
       </div>
 
       {/* Modals */}
-      <AiDraftModal
-        open={aiModalOpen}
-        onClose={() => setAiModalOpen(false)}
-        hasActiveProject={Boolean(projectDetail)}
-        onConfirmAsNewProject={async (spec) => {
-          await handleCreateProject(
-            spec.name,
-            spec.domain || 'Custom',
-            spec.description || 'AI-drafted optimization model',
-            spec,
-            'AI_SPEC_CONFIRMED',
-            true,
-          );
-        }}
-        onConfirmAsNewVersion={async (spec, msg) => {
-          await handleSolveLatestAfterCommit(spec, msg, 'AI_SPEC_CONFIRMED');
-        }}
-      />
+      {canAiDraft && (
+        <AiDraftModal
+          open={aiModalOpen}
+          onClose={() => setAiModalOpen(false)}
+          hasActiveProject={Boolean(projectDetail)}
+          onConfirmAsNewProject={async (spec) => {
+            await handleCreateProject(
+              spec.name,
+              spec.domain || 'Custom',
+              spec.description || 'AI-drafted optimization model',
+              spec,
+              'AI_SPEC_CONFIRMED',
+              true,
+            );
+          }}
+          onConfirmAsNewVersion={async (spec, msg) => {
+            await handleSolveLatestAfterCommit(spec, msg, 'AI_SPEC_CONFIRMED');
+          }}
+        />
+      )}
 
-      <TemplatesModal
-        open={templatesModalOpen}
-        onClose={() => setTemplatesModalOpen(false)}
-        onSelectTemplate={handleCloneTemplate}
-      />
+      {canTemplates && (
+        <TemplatesModal
+          open={templatesModalOpen}
+          onClose={() => setTemplatesModalOpen(false)}
+          onSelectTemplate={handleCloneTemplate}
+        />
+      )}
 
-      <ShareModal
-        open={shareModalOpen}
-        onClose={() => setShareModalOpen(false)}
-        projectId={selectedProjectId}
-        spec={draftSpec}
-        activeRun={activeRun}
-      />
+      {canShareExport && (
+        <ShareModal
+          open={shareModalOpen}
+          onClose={() => setShareModalOpen(false)}
+          projectId={selectedProjectId}
+          spec={draftSpec}
+          activeRun={activeRun}
+        />
+      )}
 
-      <ScientificCalculatorModal
-        open={calculatorModalOpen}
-        onClose={() => setCalculatorModalOpen(false)}
-      />
+      {canCalculator && (
+        <ScientificCalculatorModal
+          open={calculatorModalOpen}
+          onClose={() => setCalculatorModalOpen(false)}
+        />
+      )}
 
       <ProfileOnboardingModal
         user={user}
@@ -1900,20 +2021,22 @@ export default function App() {
       />
 
       {/* Bottom-Right Animated Framing & Waving Syton AI Chat Bubble */}
-      <AiAutopilotConsole
-        expanded={autopilotExpanded}
-        onToggleExpand={() => setAutopilotExpanded((v) => !v)}
-        busy={autopilotBusy}
-        history={autopilotHistory}
-        onExecuteInstruction={handleExecuteAiAutomation}
-        onAbortInstruction={handleAbortAiAutomation}
-        hasActiveProject={Boolean(projectDetail)}
-        activeProjectName={projectDetail?.name ?? null}
-        onClearHistory={() => setAutopilotHistory([])}
-        discoveryTrigger={discoveryTrigger}
-        solverParams={solverParams}
-        onProjectAnalyzeBuildSuccess={handleProjectAnalyzeBuildSuccess}
-      />
+      {canAiAssistant && (
+        <AiAutopilotConsole
+          expanded={autopilotExpanded}
+          onToggleExpand={() => setAutopilotExpanded((v) => !v)}
+          busy={autopilotBusy}
+          history={autopilotHistory}
+          onExecuteInstruction={handleExecuteAiAutomation}
+          onAbortInstruction={handleAbortAiAutomation}
+          hasActiveProject={Boolean(projectDetail)}
+          activeProjectName={projectDetail?.name ?? null}
+          onClearHistory={() => setAutopilotHistory([])}
+          discoveryTrigger={discoveryTrigger}
+          solverParams={solverParams}
+          onProjectAnalyzeBuildSuccess={handleProjectAnalyzeBuildSuccess}
+        />
+      )}
 
       <Toaster position="bottom-left" theme={theme} richColors closeButton />
     </div>

@@ -28,6 +28,7 @@ interface ModelBuilderProps {
   onCommitVersion: (commitMessage: string) => Promise<void>;
   onExcelImportedSpec: (importedSpec: ModelSpec, filename: string) => Promise<void>;
   committing: boolean;
+  canExcelIo?: boolean;
 }
 
 type BuilderTab = 'grid' | 'equations' | 'matrix' | 'indexed' | 'code';
@@ -109,6 +110,7 @@ export function ModelBuilder({
   onCommitVersion,
   onExcelImportedSpec,
   committing,
+  canExcelIo = true,
 }: ModelBuilderProps) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<BuilderTab>('grid');
@@ -390,31 +392,33 @@ export function ModelBuilder({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            onChange={handleExcelFile}
-            className="hidden"
-          />
-          <a
-            href={`/api/models/${versionId}/export/xlsx-template`}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap flex-1 sm:flex-initial active:scale-[0.98]"
-          >
-            <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-            {t.builder.excelTemplate}
-          </a>
-          <button
-            type="button"
-            disabled={excelBusy}
-            onClick={() => fileInputRef.current?.click()}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap flex-1 sm:flex-initial active:scale-[0.98]"
-          >
-            <Upload className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-            {excelBusy ? t.actions.solving : t.builder.importExcel}
-          </button>
-        </div>
+        {canExcelIo && (
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={handleExcelFile}
+              className="hidden"
+            />
+            <a
+              href={`/api/models/${versionId}/export/xlsx-template`}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap flex-1 sm:flex-initial active:scale-[0.98]"
+            >
+              <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+              {t.builder.excelTemplate}
+            </a>
+            <button
+              type="button"
+              disabled={excelBusy}
+              onClick={() => fileInputRef.current?.click()}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap flex-1 sm:flex-initial active:scale-[0.98]"
+            >
+              <Upload className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+              {excelBusy ? t.actions.solving : t.builder.importExcel}
+            </button>
+          </div>
+        )}
       </div>
 
       {excelError && (

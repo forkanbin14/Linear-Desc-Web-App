@@ -44,6 +44,29 @@ service cloud.firestore {
         && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
     }
 
+    function isValidDisabledFeatures(arr) {
+      return arr is list
+        && arr.size() <= 16
+        && arr.hasOnly([
+          'menu:builder',
+          'menu:solve',
+          'menu:sensitivity',
+          'menu:transport',
+          'menu:compare',
+          'feature:ai_assistant',
+          'feature:ai_draft',
+          'feature:calculator',
+          'feature:templates',
+          'feature:create_project',
+          'feature:solve_run',
+          'feature:share_export',
+          'feature:excel_io',
+          'feature:whatif',
+          'feature:performance_metrics',
+          'feature:batch_api'
+        ]);
+    }
+
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'name', 'email', 'emailVerified', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
@@ -67,6 +90,7 @@ service cloud.firestore {
           'coverDataUrl',
           'onboardingCompleted',
           'verifiedBadge',
+          'disabledFeatures',
           'createdAt',
           'updatedAt'
         ])
@@ -97,6 +121,7 @@ service cloud.firestore {
         && (!('coverDataUrl' in data) || (data.coverDataUrl is string && data.coverDataUrl.size() <= 350000))
         && (!('onboardingCompleted' in data) || data.onboardingCompleted is bool)
         && (!('verifiedBadge' in data) || data.verifiedBadge is bool)
+        && (!('disabledFeatures' in data) || isValidDisabledFeatures(data.disabledFeatures))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -122,6 +147,7 @@ service cloud.firestore {
         && isOwner(userId)
         && isValidUserProfile(incoming(), userId)
         && (!('verifiedBadge' in incoming()) || incoming().verifiedBadge == false)
+        && (!('disabledFeatures' in incoming()) || incoming().disabledFeatures.size() == 0)
         && request.auth.token.email is string
         && incoming().email.lower() == request.auth.token.email.lower()
         && incoming().createdAt == request.time
@@ -163,6 +189,7 @@ service cloud.firestore {
             isBootstrappedAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'verifiedBadge',
+              'disabledFeatures',
               'updatedAt'
             ])
           )

@@ -34,6 +34,11 @@ interface SolveWorkspaceProps {
   onJumpToIis: () => void;
   onExplainRun: (runId: string, lang: 'en' | 'bn') => Promise<string>;
   onOpenShare?: () => void;
+  canSolveRun?: boolean;
+  canExcelIo?: boolean;
+  canShareExport?: boolean;
+  canPerformanceMetrics?: boolean;
+  canAiAssistant?: boolean;
 }
 
 export function SolveWorkspace({
@@ -49,6 +54,11 @@ export function SolveWorkspace({
   onJumpToIis,
   onExplainRun,
   onOpenShare,
+  canSolveRun = true,
+  canExcelIo = true,
+  canShareExport = true,
+  canPerformanceMetrics = true,
+  canAiAssistant = true,
 }: SolveWorkspaceProps) {
   const { lang, currency, currencySymbol, t } = useLanguage();
   const [explainLang, setExplainLang] = useState<'en' | 'bn'>(lang);
@@ -56,6 +66,12 @@ export function SolveWorkspace({
   const [explainError, setExplainError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'overview' | 'metrics' | 'graphical'>('overview');
   const [metricFocus, setMetricFocus] = useState<MetricFocusTab>('all');
+
+  useEffect(() => {
+    if (!canPerformanceMetrics && viewMode === 'metrics') {
+      setViewMode('overview');
+    }
+  }, [canPerformanceMetrics, viewMode]);
 
   const activeCurrency = spec.currency ?? currency;
   const activeSymbol = activeCurrency === 'USD' ? '$' : '৳';
@@ -141,17 +157,19 @@ export function SolveWorkspace({
                 ))}
               </select>
             )}
-            <motion.button
-              whileTap={{ scale: 0.98 }}
-              type="button"
-              disabled={solving || isDirty}
-              title={isDirty ? 'Commit draft edits first to maintain version auditability' : 'Run HiGHS optimization'}
-              onClick={onExecuteSolve}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              <Play className="w-3.5 h-3.5" />
-              {solving ? t.actions.solving : t.actions.executeSolve}
-            </motion.button>
+            {canSolveRun && (
+              <motion.button
+                whileTap={{ scale: 0.98 }}
+                type="button"
+                disabled={solving || isDirty}
+                title={isDirty ? 'Commit draft edits first to maintain version auditability' : 'Run HiGHS optimization'}
+                onClick={onExecuteSolve}
+                className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <Play className="w-3.5 h-3.5" />
+                {solving ? t.actions.solving : t.actions.executeSolve}
+              </motion.button>
+            )}
           </div>
         </div>
 
@@ -239,15 +257,17 @@ export function SolveWorkspace({
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             {t.solve.emptyDesc}
           </p>
-          <button
-            type="button"
-            disabled={isDirty}
-            onClick={onExecuteSolve}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
-          >
-            <Play className="w-3.5 h-3.5" />
-            {t.solve.runFirst}
-          </button>
+          {canSolveRun && (
+            <button
+              type="button"
+              disabled={isDirty}
+              onClick={onExecuteSolve}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg"
+            >
+              <Play className="w-3.5 h-3.5" />
+              {t.solve.runFirst}
+            </button>
+          )}
         </div>
       )}
 
@@ -340,7 +360,7 @@ export function SolveWorkspace({
           </div>
 
           {/* Interactive 5-Metric Executive Strip: KPI · KPG · KP · ATR · MAR */}
-          {quickMetrics && (
+          {canPerformanceMetrics && quickMetrics && (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-3.5">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
                 {[
@@ -455,7 +475,8 @@ export function SolveWorkspace({
           )}
 
           {/* Export Strip & AI Explainer */}
-          {(result.status === 'optimal' || result.status === 'feasible') && (
+          {(result.status === 'optimal' || result.status === 'feasible') &&
+            (canAiAssistant || canShareExport || canExcelIo || (onOpenShare && canShareExport)) && (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-2.5">
@@ -471,73 +492,85 @@ export function SolveWorkspace({
                 </div>
 
                 <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-                  <div className="col-span-2 sm:col-span-1 flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                  {canAiAssistant && (
+                    <>
+                      <div className="col-span-2 sm:col-span-1 flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                        <button
+                          type="button"
+                          onClick={() => setExplainLang('en')}
+                          className={`flex-1 sm:flex-initial px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-md ${
+                            explainLang === 'en' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          English
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setExplainLang('bn')}
+                          className={`flex-1 sm:flex-initial px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-md ${
+                            explainLang === 'bn' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          বাংলা
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={explaining}
+                        onClick={handleExplain}
+                        className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold text-white bg-slate-900 dark:bg-teal-700 hover:bg-slate-800 dark:hover:bg-teal-600 disabled:opacity-50 rounded-lg whitespace-nowrap transition-colors"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-teal-400 dark:text-teal-100" />
+                        {explaining ? t.solve.explainingBtn : t.solve.explainBtn}
+                      </button>
+                    </>
+                  )}
+
+                  {canShareExport && (
                     <button
                       type="button"
-                      onClick={() => setExplainLang('en')}
-                      className={`flex-1 sm:flex-initial px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-md ${
-                        explainLang === 'en' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'
-                      }`}
+                      onClick={() => exportSolveResultPdf(spec, result, activeRun?.versionNumber)}
+                      className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
                     >
-                      English
+                      <FileText className="w-3.5 h-3.5 text-red-700 dark:text-red-400" />
+                      {t.actions.exportPdf}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setExplainLang('bn')}
-                      className={`flex-1 sm:flex-initial px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-md ${
-                        explainLang === 'bn' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'
-                      }`}
+                  )}
+
+                  {canExcelIo && (
+                    <a
+                      href={`/api/runs/${activeRun!.id}/export/xlsx`}
+                      className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
                     >
-                      বাংলা
-                    </button>
-                  </div>
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                      {t.actions.exportExcel}
+                    </a>
+                  )}
 
-                  <button
-                    type="button"
-                    disabled={explaining}
-                    onClick={handleExplain}
-                    className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold text-white bg-slate-900 dark:bg-teal-700 hover:bg-slate-800 dark:hover:bg-teal-600 disabled:opacity-50 rounded-lg whitespace-nowrap transition-colors"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-teal-400 dark:text-teal-100" />
-                    {explaining ? t.solve.explainingBtn : t.solve.explainBtn}
-                  </button>
+                  {canShareExport && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={exportCsvSolution}
+                        className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
+                      >
+                        <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                        {t.actions.exportCsv}
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => exportSolveResultPdf(spec, result, activeRun?.versionNumber)}
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-red-700 dark:text-red-400" />
-                    {t.actions.exportPdf}
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => downloadTextFile(`${spec.name.replace(/\s+/g, '_')}.lp`, result.lpText)}
+                        className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
+                      >
+                        <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                        {t.actions.exportLp}
+                      </button>
+                    </>
+                  )}
 
-                  <a
-                    href={`/api/runs/${activeRun!.id}/export/xlsx`}
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
-                  >
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                    {t.actions.exportExcel}
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={exportCsvSolution}
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
-                  >
-                    <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                    {t.actions.exportCsv}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => downloadTextFile(`${spec.name.replace(/\s+/g, '_')}.lp`, result.lpText)}
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap"
-                  >
-                    <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                    {t.actions.exportLp}
-                  </button>
-
-                  {onOpenShare && (
+                  {onOpenShare && canShareExport && (
                     <button
                       type="button"
                       onClick={onOpenShare}
@@ -588,22 +621,24 @@ export function SolveWorkspace({
               )}
               <span className="relative z-10">{t.solve.viewOverview}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => openMetricStudio('all')}
-              className={`relative flex-1 sm:flex-initial px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors duration-100 ${
-                viewMode === 'metrics' ? 'text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {viewMode === 'metrics' && (
-                <motion.span
-                  layoutId="solve-viewmode-pill"
-                  transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
-                  className="absolute inset-0 bg-slate-900 dark:bg-teal-700 rounded-md"
-                />
-              )}
-              <span className="relative z-10">{t.solve.viewMetrics}</span>
-            </button>
+            {canPerformanceMetrics && (
+              <button
+                type="button"
+                onClick={() => openMetricStudio('all')}
+                className={`relative flex-1 sm:flex-initial px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors duration-100 ${
+                  viewMode === 'metrics' ? 'text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {viewMode === 'metrics' && (
+                  <motion.span
+                    layoutId="solve-viewmode-pill"
+                    transition={{ type: 'spring', stiffness: 720, damping: 40, mass: 0.45 }}
+                    className="absolute inset-0 bg-slate-900 dark:bg-teal-700 rounded-md"
+                  />
+                )}
+                <span className="relative z-10">{t.solve.viewMetrics}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setViewMode('graphical')}
